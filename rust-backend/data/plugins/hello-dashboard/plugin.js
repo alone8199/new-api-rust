@@ -8,7 +8,7 @@
  *   { action: 'replace', payload: {...} } → 用 payload 替换上下文 data
  *   { action: 'reject', message: '...', status: 403 } → 直接拒绝，不上游
  *
- * 可用的 host API 见 docs/phase7（db / kv / http / config / log / ui）。
+ * 可用的 host API 见 docs/plugin-development.md（db / kv / http / config / log / ui）。
  */
 
 let hits = 0
