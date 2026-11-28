@@ -101,17 +101,18 @@ mod tests {
     }
 
     #[test]
-    fn all_38_tables_present() {
+    fn all_tables_present() {
         let d = ddl(DbKind::Sqlite);
         let n = d.matches("CREATE TABLE IF NOT EXISTS").count();
-        assert_eq!(n, 39, "建表语句数量应为 39，实际 {n}");
+        // 加表时同步这里：数量断言的价值在于「DDL 被误删/漏合并」时立刻红
+        assert_eq!(n, 40, "建表语句数量应为 40，实际 {n}");
     }
 
     #[test]
     fn statement_splitting_drops_comments() {
         let d = ddl(DbKind::Sqlite);
         let s = statements(&d);
-        assert!(s.len() > 39);
+        assert!(s.len() > 40);
         assert!(s.iter().all(|x| !x.trim_start().starts_with("--")));
         assert!(s.iter().all(|x| !x.ends_with(';')));
     }
