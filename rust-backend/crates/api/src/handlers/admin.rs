@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
-use axum::response::Response;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use axum::Json;
 use nac_auth::Permission;
 use nac_core::constant::{channel_status, redemption_status};
@@ -349,6 +350,252 @@ pub async fn channel_health(
         "open_count": state.selector.breaker().open_count(),
         "items": health,
     })))
+}
+
+/// 「创建渠道」表单里探测上游模型用的请求体。
+///
+/// 表单可能还没保存，所以配置以请求体为准；也允许只给 `channel_id`，
+/// 此时从已保存的渠道里取地址与密钥（详情页的「刷新模型」按钮走这条）。
+#[derive(Debug, Deserialize)]
+pub struct FetchModelsReq {
+    #[serde(default)]
+    pub base_url: Option<String>,
+    #[serde(rename = "type", default)]
+    pub kind: Option<i32>,
+    #[serde(default)]
+    pub key: Option<String>,
+    #[serde(default)]
+    pub channel_id: Option<i64>,
+}
+
+/// 把用户填的地址规整成可拼接的基址：去尾部斜杠，空则按官方站点兜底。
+fn normalize_base(base: &str) -> String {
+    base.trim().trim_end_matches('/').to_string()
+}
+
+/// 按渠道类型决定「列出模型」的端点与鉴权方式。
+///
+/// 只覆盖协议差异明显、且确实有独立模型清单接口的三类；其余（含所有
+/// OpenAI 兼容中转）统一走 `/v1/models`。原版为 60 多种类型各自写了适配器，
+/// 其中绝大多数只是 base_url 与鉴权头的差别，这里用同一套规则收拢。
+fn models_probe(base: &str, kind: i32, key: &str) -> (String, Vec<(String, String)>) {
+    use nac_core::constant::channel_type as ct;
+    let base = normalize_base(base);
+    match kind {
+        ct::OLLAMA => (format!("{base}/api/tags"), Vec::new()),
+        ct::GEMINI => (
+            // Gemini 的 key 走查询串，且模型名带 `models/` 前缀
+            format!("{base}/v1beta/models?key={key}"),
+            Vec::new(),
+        ),
+        ct::ANTHROPIC => (
+            format!("{base}/v1/models"),
+            vec![
+                ("x-api-key".into(), key.to_string()),
+                ("anthropic-version".into(), "2023-06-01".into()),
+            ],
+        ),
+        _ => {
+            // base 已经带了版本段就不再重复拼 /v1
+            let url = if base.ends_with("/v1") || base.ends_with("/v1beta") {
+                format!("{base}/models")
+            } else {
+                format!("{base}/v1/models")
+            };
+            let mut headers = Vec::new();
+            if !key.is_empty() {
+                headers.push(("Authorization".into(), format!("Bearer {key}")));
+            }
+            (url, headers)
+        }
+    }
+}
+
+/// 从各家响应里抠出模型名：OpenAI 系是 `data[].id`，Gemini / Ollama 用 `name`。
+fn parse_model_list(kind: i32, body: &serde_json::Value) -> Vec<String> {
+    use nac_core::constant::channel_type as ct;
+    let mut out = Vec::new();
+    if kind == ct::OLLAMA {
+        if let Some(items) = body.get("models").and_then(|v| v.as_array()) {
+            out = items
+                .iter()
+                .filter_map(|m| m.get("name").and_then(|v| v.as_str()))
+                .map(str::to_string)
+                .collect();
+        }
+        return out;
+    }
+    let arr = body
+        .get("data")
+        .or_else(|| body.get("models"))
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    for item in arr {
+        let name = item
+            .get("id")
+            .or_else(|| item.get("name"))
+            .and_then(|v| v.as_str())
+            .unwrap_or_default();
+        if name.is_empty() {
+            continue;
+        }
+        // Gemini 返回 `models/gemini-1.5-pro`，前端按裸名匹配，去掉前缀
+        out.push(name.strip_prefix("models/").unwrap_or(name).to_string());
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// 真正发一次上游请求。返回 `(success, message, models)`。
+async fn probe_models(
+    base: &str,
+    kind: i32,
+    key: &str,
+) -> (bool, String, Vec<String>) {
+    if base.trim().is_empty() {
+        return (false, "请先填写 API 地址".into(), Vec::new());
+    }
+    let (url, headers) = models_probe(base, kind, key);
+    let client = match reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .user_agent("new-api-rust/1")
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => return (false, format!("HTTP 客户端初始化失败: {e}"), Vec::new()),
+    };
+    let mut req = client.get(&url);
+    for (k, v) in &headers {
+        req = req.header(k.as_str(), v.as_str());
+    }
+    match req.send().await {
+        Ok(resp) => {
+            let status = resp.status();
+            let text = resp.text().await.unwrap_or_default();
+            if !status.is_success() {
+                // 把上游原文带回前端：地址填错 / key 过期是最常见原因，
+                // 让用户直接看到 401 的原文比「获取失败」有用得多。
+                return (
+                    false,
+                    format!(
+                        "上游返回 {}: {}",
+                        status.as_u16(),
+                        text.chars().take(300).collect::<String>()
+                    ),
+                    Vec::new(),
+                );
+            }
+            let body: serde_json::Value = match serde_json::from_str(&text) {
+                Ok(v) => v,
+                Err(_) => {
+                    return (
+                        false,
+                        format!("上游响应不是 JSON: {}", text.chars().take(200).collect::<String>()),
+                        Vec::new(),
+                    )
+                }
+            };
+            let models = parse_model_list(kind, &body);
+            if models.is_empty() {
+                (false, "上游没有返回任何模型".into(), Vec::new())
+            } else {
+                (true, String::new(), models)
+            }
+        }
+        Err(e) => (false, format!("请求上游失败: {e}"), Vec::new()),
+    }
+}
+
+/// `POST /api/channel/fetch_models` —— 按表单里尚未保存的配置探测上游模型。
+///
+/// 失败也返回 200 + `success: false`：前端把这个接口当「表单校验动作」，
+/// 展示的是 message，而不是弹全局网络错误。
+pub async fn fetch_models(
+    State(state): State<Arc<AppState>>,
+    admin: AdminUser,
+    Json(req): Json<FetchModelsReq>,
+) -> ApiResult<Response> {
+    admin
+        .0
+        .permissions(&state)
+        .require(Permission::ChannelRead)
+        .map_err(ApiError)?;
+    let (base, kind, key) = resolve_probe_config(&state, req).await?;
+    let (success, message, models) = probe_models(&base, kind, &key).await;
+    Ok(probe_response(success, message, models))
+}
+
+/// 模型探测的响应体是**扁平**的 `{success, message, data}`。
+///
+/// 不能用 `ok()` 包装：它会把业务字段再套一层 `{success:true, data:{...}}`，
+/// 前端读 `response.success` / `response.data` 就永远拿到「成功 + 无模型」。
+/// 这类「形状错一层」的 bug 不会报错，只会让功能静默失效。
+fn probe_response(success: bool, message: String, models: Vec<String>) -> Response {
+    (StatusCode::OK, Json(json!({
+        "success": success,
+        "message": message,
+        "data": models,
+    }))).into_response()
+}
+
+/// `GET /api/channel/fetch_models/{id}` —— 已保存渠道的模型探测。
+pub async fn fetch_models_saved(
+    State(state): State<Arc<AppState>>,
+    admin: AdminUser,
+    Path(id): Path<i64>,
+) -> ApiResult<Response> {
+    admin
+        .0
+        .permissions(&state)
+        .require(Permission::ChannelRead)
+        .map_err(ApiError)?;
+    let c = state
+        .store
+        .find_channel_by_id(id)
+        .await
+        .map_err(ApiError)?
+        .ok_or_else(|| ApiError(AppError::not_found("渠道不存在")))?;
+    // 多 Key 渠道用第一个 key 探测即可
+    let key = c.key.split(['\n', ',']).next().unwrap_or_default().to_string();
+    let base = c.base_url.clone().unwrap_or_default();
+    let (success, message, models) = probe_models(&base, c.r#type, &key).await;
+    Ok(probe_response(success, message, models))
+}
+
+/// 合并「请求体 + 已保存渠道」两处配置，请求体优先。
+async fn resolve_probe_config(
+    state: &Arc<AppState>,
+    req: FetchModelsReq,
+) -> ApiResult<(String, i32, String)> {
+    if let Some(id) = req.channel_id {
+        if let Some(c) = state
+            .store
+            .find_channel_by_id(id)
+            .await
+            .map_err(ApiError)?
+        {
+            let base = req
+                .base_url
+                .filter(|s| !s.trim().is_empty())
+                .or(c.base_url.clone())
+                .unwrap_or_default();
+            let kind = req.kind.unwrap_or(c.r#type);
+            let key = req
+                .key
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or_else(|| {
+                    c.key.split(['\n', ',']).next().unwrap_or_default().to_string()
+                });
+            return Ok((base, kind, key));
+        }
+    }
+    Ok((
+        req.base_url.unwrap_or_default(),
+        req.kind.unwrap_or(nac_core::constant::channel_type::OPENAI),
+        req.key.unwrap_or_default(),
+    ))
 }
 
 // ============================ 用户 ============================

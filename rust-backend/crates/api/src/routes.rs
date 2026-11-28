@@ -123,6 +123,12 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/channel/{id}/status", post(admin::set_channel_status))
         .route("/api/channel/{id}/test", post(admin::test_channel))
         .route("/api/channel/health", get(admin::channel_health))
+        // 模型探测：表单里还没保存的配置走 POST，已保存渠道走 GET .../{id}
+        .route("/api/channel/fetch_models", post(admin::fetch_models))
+        .route(
+            "/api/channel/fetch_models/{id}",
+            get(admin::fetch_models_saved),
+        )
         // 用户（路径别名在下方用 both() 追加）
         .route("/api/user/{id}", delete(admin::delete_user))
         .route("/api/user/status", post(admin::set_user_status))
