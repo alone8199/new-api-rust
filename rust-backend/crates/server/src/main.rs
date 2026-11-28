@@ -85,6 +85,16 @@ async fn main() -> Result<()> {
     );
     let plugin_manager: Option<Arc<PluginManager>> = if cfg.plugin.enabled {
         let mgr = Arc::new(PluginManager::load_all(&cfg.plugin.dir, store.clone()));
+        // 恢复上次的停用状态：停用列表持久化在 options 表里，
+        // 不注入的话每次重启都会把所有插件重新打开（用户会以为「停用没生效」）。
+        let disabled: Vec<String> = match store.get_option("plugin_disabled").await {
+            Ok(Some(raw)) => serde_json::from_str::<Vec<String>>(&raw).unwrap_or_default(),
+            _ => Vec::new(),
+        };
+        if !disabled.is_empty() {
+            tracing::info!(count = disabled.len(), "恢复插件停用状态");
+            mgr.set_disabled_ids(disabled);
+        }
         // 内部 API 桥：插件凭 `admin:api` 权限以 root 身份调用本机端点
         // （登录注册 / 用户管理 / 渠道管理……全部走宿主现成实现）。
         // 每次调用现铸短时效令牌，进程里不落长期凭证。

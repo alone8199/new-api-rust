@@ -470,10 +470,16 @@ pub async fn plugin_task_versions(
     Ok(ok(json!(Vec::<serde_json::Value>::new())))
 }
 
+/// 停用列表的持久化键。存 JSON 数组，与 `options` 表的其它键同表。
+pub const PLUGIN_DISABLED_KEY: &str = "plugin_disabled";
+
 /// `POST /api/plugin/task/{key}/status`：启用 / 停用插件。
 ///
-/// `enabled = true` 走整体重扫（插件数量少，重扫是毫秒级）；
-/// `enabled = false` 从运行索引摘掉，但目录保留 —— 与「停用不改盘」的语义一致。
+/// 语义：
+/// - **停用**：从运行时摘掉（Hook、UI 扩展、RPC 全部下线），目录保留，
+///   管理页仍能看到它并把开关重新打开 —— 停用不是删除；
+/// - **启用**：重建运行时实例；
+/// - 状态写入 `options.plugin_disabled`，重启后保持。
 pub async fn plugin_task_status(
     State(state): State<Arc<AppState>>,
     Path(key): Path<String>,
@@ -487,13 +493,23 @@ pub async fn plugin_task_status(
     let enabled = body
         .and_then(|Json(v)| v.get("enabled").and_then(|e| e.as_bool()))
         .unwrap_or(true);
-    if enabled {
-        m.rescan();
-    } else if !m.disable(&key) {
+    if !m.set_enabled(&key, enabled) {
         return Err(ApiError(nac_core::error::AppError::not_found(format!(
             "插件不存在: {key}"
         ))));
     }
+    // 持久化停用列表：不落库的话重启后「停用」会被 rescan 悄悄恢复
+    let ids = m.disabled_ids();
+    let item = nac_core::model::OptionItem {
+        key: PLUGIN_DISABLED_KEY.to_string(),
+        value: serde_json::to_string(&ids).unwrap_or_else(|_| "[]".into()),
+    };
+    state
+        .store
+        .set_options(&[item])
+        .await
+        .map_err(ApiError)?;
+    tracing::info!(plugin = %key, enabled, "插件启停状态已更新");
     Ok(ok(json!({ "pricing_issues": null })))
 }
 
@@ -518,13 +534,15 @@ pub async fn plugin_task_upload(State(_state): State<Arc<AppState>>) -> ApiResul
 }
 
 /// `DELETE /api/plugin/task/{key}/versions/{version}`：删除某个版本。
+///
+/// 兼容旧前端：等价于**停用**（不是删除）。彻底删除请用
+/// `DELETE /api/plugin/task/{key}`。
 pub async fn plugin_task_delete_version(
     State(state): State<Arc<AppState>>,
     Path((key, _version)): Path<(String, String)>,
 ) -> ApiResult<Response> {
-    // 兼容旧前端：等价于停用。彻底删除请用 DELETE /api/plugin/task/{key}
     if let Some(m) = &state.plugin_manager {
-        m.disable(&key);
+        let _ = m.set_enabled(&key, false);
     }
     Ok(ok(json!({ "pricing_issues": null })))
 }
