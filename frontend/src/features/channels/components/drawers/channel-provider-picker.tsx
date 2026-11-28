@@ -444,6 +444,10 @@ export function ChannelProviderPicker(props: ChannelProviderPickerProps) {
             <EmptyState
               className='min-h-0 p-3'
               title={t('No plugins available for binding')}
+              /* 空态不是故障：只做请求处理的插件没有渠道部分，启用后全局生效 */
+              description={t(
+                'Plugins that only process requests take effect globally once enabled and need no channel binding.'
+              )}
             />
           )}
       </TabsContent>

@@ -4333,6 +4333,7 @@
     "No plans available": "暂无可购买套餐",
     "No plugin has this code.": "没有找到这个插件码对应的插件。",
     "No plugins available for binding": "暂无可绑定的插件",
+    "Plugins that only process requests take effect globally once enabled and need no channel binding.": "只做请求处理的插件在启用后全局生效，无需绑定渠道。",
     "No plugins of this kind": "暂无此类插件",
     "No preceding rule matched": "前面的规则均未命中",
     "No preference": "无偏好",

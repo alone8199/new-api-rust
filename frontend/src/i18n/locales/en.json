@@ -4337,6 +4337,7 @@
     "No plans available": "No plans available",
     "No plugin has this code.": "No plugin has this code.",
     "No plugins available for binding": "No plugins available for binding",
+    "Plugins that only process requests take effect globally once enabled and need no channel binding.": "Plugins that only process requests take effect globally once enabled and need no channel binding.",
     "No plugins of this kind": "No plugins of this kind",
     "No preceding rule matched": "No preceding rule matched",
     "No preference": "No preference",
