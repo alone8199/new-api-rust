@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>用量速览</title>
+    <style>
+      /* 插件页面跑在 iframe 里，样式完全隔离，不会污染宿主。
+         这里刻意不引入任何外部资源：插件应当在离线环境也能渲染。 */
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #0f172a;
+        --muted: #64748b;
+        --card: #f8fafc;
+        --border: #e2e8f0;
+        --primary: #3b82f6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1120;
+          --fg: #e2e8f0;
+          --muted: #94a3b8;
+          --card: #131c2f;
+          --border: #1e293b;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 20px;
+        font: 14px/1.6 -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      h1 { font-size: 18px; margin: 0 0 4px; }
+      p.sub { color: var(--muted); margin: 0 0 18px; font-size: 13px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+      .card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        background: var(--card);
+      }
+      .card .k { color: var(--muted); font-size: 12px; }
+      .card .v { font-size: 22px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
+      .note {
+        margin-top: 18px;
+        padding: 12px 14px;
+        border-left: 3px solid var(--primary);
+        background: var(--card);
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      code { font-family: "SF Mono", Menlo, monospace; font-size: 12px; }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      button {
+        font: inherit;
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--fg);
+        cursor: pointer;
+      }
+      button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+      button:active { transform: translateY(1px); }
+    </style>
+  </head>
+  <body>
+    <h1>用量速览</h1>
+    <p class="sub">这个页面由插件 <code>hello-dashboard</code> 提供，运行在独立 iframe 里。</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="k">插件状态</div>
+        <div class="v" id="status">加载中</div>
+      </div>
+      <div class="card">
+        <div class="k">当前用户</div>
+        <div class="v" id="user">-</div>
+      </div>
+      <div class="card">
+        <div class="k">入站请求计数</div>
+        <div class="v" id="hits">-</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="btn-refresh">刷新计数（调插件后端）</button>
+      <button id="btn-toast">弹一条提示</button>
+      <button id="btn-navigate">跳到用量日志</button>
+    </div>
+
+    <div class="note">
+      页面通过 <code>napi.request('stats')</code> 调插件自己的
+      <code>plugin.onRequest</code>；需要鉴权的动作由<strong>宿主</strong>代发，
+      插件永远看不到令牌。跳转与提示也走消息桥，不操作宿主 DOM。
+    </div>
+
+    <script src="bridge.js"></script>
+    <script>
+      var hitsEl = document.getElementById('hits')
+
+      napi.onInit(function (data) {
+        document.getElementById('status').textContent = '已加载'
+        document.getElementById('user').textContent =
+          (data.user && data.user.username) || '未登录'
+        if (data.theme === 'dark') {
+          document.documentElement.style.colorScheme = 'dark'
+        }
+        refresh()
+        napi.fit()
+      })
+
+      function refresh() {
+        napi
+          .request('stats')
+          .then(function (data) {
+            hitsEl.textContent = data && typeof data.hits === 'number' ? data.hits : '-'
+            if (data && typeof data.hits === 'number') napi.setBadge(data.hits)
+          })
+          .catch(function (err) {
+            hitsEl.textContent = '读取失败'
+            napi.toast(String(err.message || err), 'error')
+          })
+      }
+
+      document.getElementById('btn-refresh').onclick = refresh
+      document.getElementById('btn-toast').onclick = function () {
+        napi.toast('这是插件弹出的提示，样式与宿主原生 toast 一致', 'success')
+      }
+      document.getElementById('btn-navigate').onclick = function () {
+        napi.navigate('/usage-logs')
+      }
+    </script>
+  </body>
+</html>

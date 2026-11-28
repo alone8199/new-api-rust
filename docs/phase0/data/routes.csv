@@ -1,0 +1,387 @@
+﻿method,path,auth,handler,relay_format,permission,middlewares,source
+GET,/api/about,public,GetAbout,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:35
+GET,/api/audit/self,user,GetAuditLogs,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:331
+GET,/api/channel/,admin,GetAllChannels,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/,admin,AddChannel,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+PUT,/api/channel/,admin,UpdateChannel,,ChannelWrite,AdminAuth > AdminAuth,channel-router.go:57
+DELETE,/api/channel/:id,admin,DeleteChannel,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/:id,admin,GetChannel,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/:id/codex/refresh,admin,RefreshCodexChannelCredential,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/:id/codex/usage,admin,GetCodexChannelUsage,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/:id/codex/usage/reset,admin,ResetCodexChannelUsage,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/:id/codex/usage/reset-credits,admin,GetCodexChannelRateLimitResetCredits,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/:id/plugin_credentials,admin,GetPluginCredentials,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/:id/plugin_login,admin,StartPluginLogin,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/:id/plugin_login/continue,admin,ContinuePluginLogin,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/:id/sglang/status,admin,GetSGLangChannelStatus,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/:id/status,admin,UpdateChannelStatus,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/:id/vllm/status,admin,GetVLLMChannelStatus,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/batch,admin,DeleteChannelBatch,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/batch/tag,admin,BatchSetChannelTag,,ChannelWrite,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/copy/:id,admin,CopyChannel,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/default_base_urls,admin,GetChannelDefaultBaseURLs,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+DELETE,/api/channel/disabled,admin,DeleteDisabledChannel,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/fetch_models,admin,FetchModels,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/fetch_models/:id,admin,FetchUpstreamModels,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/fix,admin,FixChannelsAbilities,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/models,admin,ChannelListModels,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/models_enabled,admin,EnabledListModels,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/multi_key/manage,admin,ManageMultiKeys,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+DELETE,/api/channel/ollama/delete,admin,OllamaDeleteModel,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/ollama/pull,admin,OllamaPullModel,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/ollama/pull/stream,admin,OllamaPullModelStream,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/ollama/version/:id,admin,OllamaVersion,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/ops,admin,GetChannelOps,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/plugin_login/callback,admin,CompletePluginLoginCallback,,ChannelSensitiveWrite,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/priority/order,admin,GetChannelPriorityOrder,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/priority/reorder,admin,ReorderChannelPriority,,ChannelWrite,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/search,admin,SearchChannels,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/status/batch,admin,BatchUpdateChannelStatus,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+PUT,/api/channel/tag,admin,EditTagChannels,,ChannelWrite,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/tag/disabled,admin,DisableTagChannels,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/tag/enabled,admin,EnableTagChannels,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/tag/models,admin,GetTagModels,,ChannelRead,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/test,admin,TestAllChannels,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/test/:id,admin,TestChannel,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/update_balance,admin,UpdateAllChannelsBalance,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/update_balance/:id,admin,UpdateChannelBalance,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+GET,/api/channel/update_balance/task/:task_id,admin,GetChannelBalanceTask,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/upstream_updates/apply,admin,ApplyChannelUpstreamModelUpdates,,ChannelWrite,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/upstream_updates/apply_all,admin,ApplyAllChannelUpstreamModelUpdates,,ChannelWrite,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/upstream_updates/detect,admin,DetectChannelUpstreamModelUpdates,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/channel/upstream_updates/detect_all,admin,DetectAllChannelUpstreamModelUpdates,,ChannelOperate,AdminAuth > AdminAuth,channel-router.go:57
+POST,/api/creem/webhook,public,CreemWebhook,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:65
+GET,/api/custom-oauth-provider/,root,GetCustomOAuthProviders,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:241
+POST,/api/custom-oauth-provider/,root,CreateCustomOAuthProvider,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:243
+DELETE,/api/custom-oauth-provider/:id,root,DeleteCustomOAuthProvider,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:245
+GET,/api/custom-oauth-provider/:id,root,GetCustomOAuthProvider,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:242
+PUT,/api/custom-oauth-provider/:id,root,UpdateCustomOAuthProvider,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:244
+POST,/api/custom-oauth-provider/discovery,root,FetchCustomOAuthDiscovery,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:240
+GET,/api/data/,admin,GetAllQuotaDates,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:363
+GET,/api/data/flow,admin,GetAllFlowQuotaDates,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:366
+GET,/api/data/flow/self,user,GetUserFlowQuotaDates,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:367
+GET,/api/data/perf-metrics/summary,admin,GetDashboardPerfMetricsSummary,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > AdminAuth,api-router.go:362
+GET,/api/data/self,user,GetUserQuotaDates,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:365
+GET,/api/data/users,admin,GetQuotaDatesByUser,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:364
+GET,/api/deployments/,admin,GetAllDeployments,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:434
+POST,/api/deployments/,admin,CreateDeployment,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:442
+DELETE,/api/deployments/:id,admin,DeleteDeployment,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:451
+GET,/api/deployments/:id,admin,GetDeployment,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:444
+PUT,/api/deployments/:id,admin,UpdateDeployment,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:448
+GET,/api/deployments/:id/containers,admin,ListDeploymentContainers,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:446
+GET,/api/deployments/:id/containers/:container_id,admin,GetContainerDetails,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:447
+POST,/api/deployments/:id/extend,admin,ExtendDeployment,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:450
+GET,/api/deployments/:id/logs,admin,GetDeploymentLogs,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:445
+PUT,/api/deployments/:id/name,admin,UpdateDeploymentName,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:449
+GET,/api/deployments/available-replicas,admin,GetAvailableReplicas,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:439
+GET,/api/deployments/check-name,admin,CheckClusterNameAvailability,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:441
+GET,/api/deployments/hardware-types,admin,GetHardwareTypes,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:437
+GET,/api/deployments/locations,admin,GetLocations,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:438
+POST,/api/deployments/price-estimation,admin,GetPriceEstimation,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:440
+GET,/api/deployments/search,admin,SearchDeployments,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:435
+GET,/api/deployments/settings,admin,GetModelDeploymentSettings,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:432
+POST,/api/deployments/settings/test-connection,admin,TestIoNetConnection,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:433
+POST,/api/deployments/test-connection,admin,TestIoNetConnection,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:436
+GET,/api/group/,admin,GetGroups,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:376
+GET,/api/home_page_content,public,GetHomePageContent,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:37
+GET,/api/log/,admin,GetAllLogs,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:333
+GET,/api/log/channel_affinity_usage_cache,admin,GetChannelAffinityUsageCacheStats,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:336
+GET,/api/log/export,admin,ExportAllLogs,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:339
+GET,/api/log/search,admin,SearchAllLogs,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:337
+GET,/api/log/self,user,GetUserLogs,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:338
+GET,/api/log/self/export,user,ExportUserLogs,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:340
+GET,/api/log/self/search,user,SearchUserLogs,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > SearchRateLimit,api-router.go:341
+GET,/api/log/self/stat,user,GetLogsSelfStat,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:335
+GET,/api/log/stat,admin,GetLogsStat,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:334
+GET,/api/log/token,public,GetLogByKey,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CORS > CriticalRateLimit > TokenAuthReadOnly,api-router.go:371
+GET,/api/mj/,admin,GetAllMidjourney,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:390
+GET,/api/mj/self,user,GetUserMidjourney,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:389
+GET,/api/models,user,DashboardListModels,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:30
+GET,/api/models/,admin,GetAllModelsMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:420
+POST,/api/models/,admin,CreateModelMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:423
+PUT,/api/models/,admin,UpdateModelMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:424
+DELETE,/api/models/:id,admin,DeleteModelMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:425
+GET,/api/models/:id,admin,GetModelMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:422
+POST,/api/models/delete,admin,BatchDeleteModelMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:417
+GET,/api/models/missing,admin,GetMissingModels,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:418
+GET,/api/models/search,admin,SearchModelsMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:421
+GET,/api/models/square_usage,admin,GetModelSquareUsage,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:419
+POST,/api/models/sync_upstream,admin,SyncUpstreamModels,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:416
+GET,/api/models/sync_upstream/preview,admin,SyncUpstreamPreview,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:415
+GET,/api/notice,public,GetNotice,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:32
+GET,/api/oauth/:provider,user?,HandleOAuth,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache > TryUserAuth,api-router.go:61
+POST,/api/oauth/email/bind,user,EmailBind,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit > UserCriticalRateLimit > DisableCache,api-router.go:53
+POST,/api/oauth/email/bind/resend,user,EmailBindResend,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit > UserCriticalRateLimit > EmailVerificationRateLimit > DisableCache,api-router.go:52
+POST,/api/oauth/email/bind/start,user,EmailBindStart,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit > UserCriticalRateLimit > EmailVerificationRateLimit > DisableCache,api-router.go:51
+POST,/api/oauth/state,user?,GenerateOAuthCode,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache > TryUserAuth,api-router.go:50
+GET,/api/oauth/telegram/bind/:flow_token,public,TelegramLegacyAuth,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache,api-router.go:59
+POST,/api/oauth/telegram/bind/start,user,TelegramLegacyAuth,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit > DisableCache,api-router.go:58
+GET,/api/oauth/telegram/login,public,TelegramLegacyAuth,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache,api-router.go:57
+GET,/api/oauth/wechat,public,WeChatAuth,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache,api-router.go:55
+POST,/api/oauth/wechat/bind,user,WeChatBind,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit,api-router.go:56
+GET,/api/option/,root,GetOptions,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:215
+PUT,/api/option/,root,UpdateOption,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:218
+DELETE,/api/option/channel_affinity_cache,root,ClearChannelAffinityCache,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:227
+GET,/api/option/channel_affinity_cache,root,GetChannelAffinityCacheStats,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:226
+GET,/api/option/model_pricing,root,GetModelPricingConfig,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:220
+PATCH,/api/option/model_pricing,root,UpdateModelPricingConfig,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:222
+POST,/api/option/model_pricing/convert,root,PreviewModelPricingConversion,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:223
+GET,/api/option/model_pricing/issues,root,GetModelPricingIssues,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:221
+POST,/api/option/model_pricing/preview,root,PreviewModelPricing,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:224
+PUT,/api/option/passkey/domains,root,UpdatePasskeyDomains,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:219
+POST,/api/option/payment_compliance,root,ConfirmPaymentCompliance,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:225
+GET,/api/option/request_policy,root,GetRequestPolicy,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:216
+PATCH,/api/option/request_policy,root,UpdateRequestPolicy,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:217
+POST,/api/option/rest_model_ratio,root,ResetModelRatio,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:228
+GET,/api/option/waffo-pancake/catalog,root,ListWaffoPancakeCatalog,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:229
+POST,/api/option/waffo-pancake/pair,root,CreateWaffoPancakePair,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:230
+POST,/api/option/waffo-pancake/save,root,SaveWaffoPancake,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:231
+POST,/api/option/waffo-pancake/subscription-product,root,CreateWaffoPancakeSubscriptionProduct,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:232
+GET,/api/option/waffo-pancake/subscription-product-options,root,ListWaffoPancakeSubscriptionProductOptions,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:233
+GET,/api/perf-metrics,public,GetPerfMetrics,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > HeaderNavModulePublicOrUserAuth,api-router.go:43
+GET,/api/perf-metrics/summary,public,GetPerfMetricsSummary,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > HeaderNavModulePublicOrUserAuth,api-router.go:42
+DELETE,/api/performance/disk_cache,root,ClearDiskCache,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:251
+POST,/api/performance/gc,root,ForceGC,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:253
+DELETE,/api/performance/logs,root,CleanupLogFiles,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:255
+GET,/api/performance/logs,root,GetLogFiles,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:254
+POST,/api/performance/reset_stats,root,ResetPerformanceStats,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:252
+GET,/api/performance/stats,root,GetPerformanceStats,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:250
+GET,/api/plugin/task,root,ListTaskPlugins,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:266
+POST,/api/plugin/task,root,UploadTaskPlugin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:267
+PUT,/api/plugin/task,root,UploadTaskPlugin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:268
+GET,/api/plugin/task/:key,root,GetTaskPlugin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:272
+POST,/api/plugin/task/:key/activate,root,ActivateTaskPlugin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:275
+POST,/api/plugin/task/:key/dryrun,root,DryRunTaskPlugin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:277
+GET,/api/plugin/task/:key/icon,root,GetTaskPluginIcon,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:273
+POST,/api/plugin/task/:key/status,root,SetTaskPluginStatus,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:276
+GET,/api/plugin/task/:key/versions,root,GetTaskPluginVersions,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:274
+DELETE,/api/plugin/task/:key/versions/:version,root,DeleteTaskPluginVersion,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:278
+GET,/api/plugin/task/marketplace/sources,root,GetTaskPluginMarketplaceSources,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:270
+PUT,/api/plugin/task/marketplace/sources,root,UpdateTaskPluginMarketplaceSources,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:271
+GET,/api/plugin/task/runtime/status,root,GetTaskPluginRuntime,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:269
+GET,/api/prefill_group/,admin,GetPrefillGroups,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:382
+POST,/api/prefill_group/,admin,CreatePrefillGroup,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:383
+PUT,/api/prefill_group/,admin,UpdatePrefillGroup,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:384
+DELETE,/api/prefill_group/:id,admin,DeletePrefillGroup,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:385
+GET,/api/pricing,public,GetPricing,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > HeaderNavModuleAuth,api-router.go:38
+GET,/api/privacy-policy,public,GetPrivacyPolicy,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:34
+GET,/api/rankings,public,GetRankings,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > HeaderNavModuleAuth,api-router.go:45
+GET,/api/ratio_config,public,GetRatioConfig,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit,api-router.go:62
+GET,/api/ratio_sync/channels,root,GetSyncableChannels,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:260
+POST,/api/ratio_sync/fetch,root,FetchUpstreamRatios,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:261
+GET,/api/redemption/,admin,GetAllRedemptions,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:321
+POST,/api/redemption/,admin,AddRedemption,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:324
+PUT,/api/redemption/,admin,UpdateRedemption,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:326
+DELETE,/api/redemption/:id,admin,DeleteRedemption,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:328
+GET,/api/redemption/:id,admin,GetRedemption,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:323
+POST,/api/redemption/batch,admin,DeleteRedemptionBatch,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:325
+DELETE,/api/redemption/invalid,admin,DeleteInvalidRedemption,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:327
+GET,/api/redemption/search,admin,SearchRedemptions,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:322
+POST,/api/request_plugin/dry_run,root,DryRunRequestPlugins,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:288
+PUT,/api/request_plugin/instances,root,UpdateRequestPluginInstances,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:287
+GET,/api/reset_password,public,SendPasswordResetEmail,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > TurnstileCheck,api-router.go:47
+GET,/api/setup,public,GetSetup,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:26
+POST,/api/setup,public,PostSetup,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:27
+GET,/api/status,public,GetStatus,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:28
+GET,/api/status/test,admin,TestStatus,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:31
+POST,/api/stripe/webhook,public,StripeWebhook,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:64
+POST,/api/subscription/admin/bind,admin,AdminBindSubscription,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:196
+GET,/api/subscription/admin/plans,admin,AdminListSubscriptionPlans,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:192
+POST,/api/subscription/admin/plans,admin,AdminCreateSubscriptionPlan,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:193
+PATCH,/api/subscription/admin/plans/:id,admin,AdminUpdateSubscriptionPlanStatus,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:195
+PUT,/api/subscription/admin/plans/:id,admin,AdminUpdateSubscriptionPlan,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:194
+POST,/api/subscription/admin/plans/:id/subscriptions/reset,admin,AdminResetPlanSubscriptions,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:197
+DELETE,/api/subscription/admin/user_subscriptions/:id,admin,AdminDeleteUserSubscription,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:204
+POST,/api/subscription/admin/user_subscriptions/:id/invalidate,admin,AdminInvalidateUserSubscription,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:203
+GET,/api/subscription/admin/users/:id/subscriptions,admin,AdminListUserSubscriptions,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:200
+POST,/api/subscription/admin/users/:id/subscriptions,admin,AdminCreateUserSubscription,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:201
+POST,/api/subscription/admin/users/:id/subscriptions/reset,admin,AdminResetUserSubscriptionsByPlan,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:202
+POST,/api/subscription/balance/pay,user,SubscriptionRequestBalancePay,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit,api-router.go:183
+POST,/api/subscription/creem/pay,user,SubscriptionRequestCreemPay,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit,api-router.go:186
+GET,/api/subscription/epay/notify,public,SubscriptionEpayNotify,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:209
+POST,/api/subscription/epay/notify,public,SubscriptionEpayNotify,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:208
+POST,/api/subscription/epay/pay,user,SubscriptionRequestEpay,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit,api-router.go:184
+GET,/api/subscription/epay/return,public,SubscriptionEpayReturn,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:210
+POST,/api/subscription/epay/return,public,SubscriptionEpayReturn,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:211
+GET,/api/subscription/plans,user,GetSubscriptionPlans,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:180
+GET,/api/subscription/self,user,GetSubscriptionSelf,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:181
+PUT,/api/subscription/self/preference,user,UpdateSubscriptionPreference,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:182
+POST,/api/subscription/stripe/pay,user,SubscriptionRequestStripePay,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit,api-router.go:185
+POST,/api/subscription/waffo-pancake/pay,user,SubscriptionRequestWaffoPancakePay,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit,api-router.go:187
+GET,/api/system-info/instances,root,ListSystemInstances,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:355
+DELETE,/api/system-info/instances/:node_name,root,DeleteStaleSystemInstance,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:358
+DELETE,/api/system-info/stale-instances,root,DeleteStaleSystemInstances,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:357
+GET,/api/system-info/sync,root,GetNodeSync,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:356
+GET,/api/system-task/:task_id,root,GetSystemTask,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:350
+GET,/api/system-task/current,root,GetCurrentSystemTask,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:349
+DELETE,/api/system-task/history,root,DeleteSystemTaskHistory,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:348
+GET,/api/system-task/list,root,ListSystemTasks,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:347
+POST,/api/system-task/log-cleanup,root,CreateLogCleanupSystemTask,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > RootAuth,api-router.go:346
+GET,/api/task,admin,GetAllTask,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:395
+GET,/api/task/:task_id/artifacts,user,GetDashboardTaskArtifacts,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:396
+GET,/api/task/self,user,GetUserTask,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth,api-router.go:394
+GET,/api/token/,user,GetAllTokens,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > TokenOperationAudit,api-router.go:296
+POST,/api/token/,user,AddToken,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > TokenOperationAudit,api-router.go:301
+PUT,/api/token/,user,UpdateToken,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > TokenOperationAudit,api-router.go:302
+DELETE,/api/token/:id,user,DeleteToken,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > TokenOperationAudit,api-router.go:303
+GET,/api/token/:id,user,GetToken,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > TokenOperationAudit,api-router.go:299
+POST,/api/token/:id/key,user,GetTokenKey,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > TokenOperationAudit > CriticalRateLimit > DisableCache,api-router.go:300
+GET,/api/token/auto-groups,user,GetTokenAutoGroups,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > TokenOperationAudit,api-router.go:298
+POST,/api/token/batch,user,DeleteTokenBatch,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > TokenOperationAudit,api-router.go:304
+POST,/api/token/batch/keys,user,GetTokenKeysBatch,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > TokenOperationAudit > CriticalRateLimit > DisableCache,api-router.go:305
+GET,/api/token/search,user,SearchTokens,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > TokenOperationAudit > SearchRateLimit,api-router.go:297
+GET,/api/uptime/status,public,GetUptimeKumaStatus,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:29
+GET,/api/usage/token/,public,GetTokenUsage,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CORS > CriticalRateLimit > TokenAuthReadOnly,api-router.go:314
+GET,/api/user-agreement,public,GetUserAgreement,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:33
+GET,/api/user/,admin,GetAllUsers,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:156
+POST,/api/user/,admin,CreateUser,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:164
+PUT,/api/user/,admin,UpdateUser,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:166
+POST,/api/user/2fa/backup_codes,user,RegenerateBackupCodes,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache,api-router.go:142
+POST,/api/user/2fa/disable,user,Disable2FA,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache,api-router.go:141
+POST,/api/user/2fa/enable,user,Enable2FA,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > UserCriticalRateLimit > DisableCache,api-router.go:140
+POST,/api/user/2fa/setup,user,Setup2FA,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > UserCriticalRateLimit > DisableCache,api-router.go:139
+GET,/api/user/2fa/stats,admin,Admin2FAStats,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:171
+GET,/api/user/2fa/status,user,Get2FAStatus,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:138
+DELETE,/api/user/:id,admin,DeleteUser,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:167
+GET,/api/user/:id,admin,GetUser,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:163
+DELETE,/api/user/:id/2fa,admin,AdminDisable2FA,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:172
+DELETE,/api/user/:id/bindings/:binding_type,admin,AdminClearUserBinding,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:162
+GET,/api/user/:id/oauth/bindings,admin,GetUserOAuthBindingsByAdmin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:160
+DELETE,/api/user/:id/oauth/bindings/:provider_id,admin,UnbindCustomOAuthByAdmin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:161
+DELETE,/api/user/:id/reset_passkey,admin,AdminResetPasskey,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:168
+GET,/api/user/access_tokens,user,ListAccessTokens,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache,api-router.go:107
+POST,/api/user/access_tokens,user,CreateAccessToken,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache > CriticalRateLimit > UserCriticalRateLimit,api-router.go:110
+DELETE,/api/user/access_tokens/:id,user,DeleteAccessToken,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache > CriticalRateLimit > UserCriticalRateLimit,api-router.go:112
+PATCH,/api/user/access_tokens/:id,user,UpdateAccessToken,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache > CriticalRateLimit > UserCriticalRateLimit,api-router.go:111
+GET,/api/user/access_tokens/catalog,user,GetAccessTokenCatalog,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache,api-router.go:108
+DELETE,/api/user/access_tokens/legacy,user,RevokeLegacyAccessToken,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache > CriticalRateLimit > UserCriticalRateLimit,api-router.go:113
+GET,/api/user/access_tokens/scopes,user,GetAccessTokenScopes,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache,api-router.go:109
+GET,/api/user/aff,user,GetAffCode,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:121
+POST,/api/user/aff_transfer,user,TransferAffQuota,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > UserCriticalRateLimit,api-router.go:134
+POST,/api/user/amount,user,RequestAmount,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:126
+POST,/api/user/auth/logout,public,AuthLogout,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > SessionCookieOriginGuard > CriticalRateLimit > DisableCache,api-router.go:78
+POST,/api/user/auth/refresh,public,RefreshAuth,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > SessionCookieOriginGuard > CriticalRateLimit > DisableCache,api-router.go:77
+GET,/api/user/checkin,user,GetCheckinStatus,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:145
+POST,/api/user/checkin,user,DoCheckin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > TurnstileCheck,api-router.go:146
+POST,/api/user/creem/pay,user,RequestCreemPay,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > CriticalRateLimit,api-router.go:129
+GET,/api/user/epay/notify,public,EpayNotify,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:90
+POST,/api/user/epay/notify,public,EpayNotify,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:89
+GET,/api/user/groups,public,GetUserGroups,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:91
+POST,/api/user/login,public,Login,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache > TurnstileCheck,api-router.go:81
+POST,/api/user/login/2fa,public,Verify2FALogin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache,api-router.go:82
+GET,/api/user/login/encryption-key,public,GetPasswordEncryptionKey,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache,api-router.go:80
+POST,/api/user/login/passkey/begin,public,LoginPasskeyBegin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache,api-router.go:84
+POST,/api/user/login/passkey/finish,public,LoginPasskeyFinish,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache,api-router.go:85
+POST,/api/user/login/verify,public,VerifyLogin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache,api-router.go:83
+POST,/api/user/manage,admin,ManageUser,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:165
+GET,/api/user/models,user,GetUserModels,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:101
+GET,/api/user/oauth/bindings,user,GetUserOAuthBindings,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:149
+DELETE,/api/user/oauth/bindings/:provider_id,user,UnbindCustomOAuth,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:150
+DELETE,/api/user/passkey,user,PasskeyDelete,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache,api-router.go:120
+GET,/api/user/passkey,user,PasskeyStatus,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:115
+POST,/api/user/passkey/login/begin,public,PasskeyLoginBegin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache,api-router.go:86
+POST,/api/user/passkey/login/finish,public,PasskeyLoginFinish,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > DisableCache,api-router.go:87
+POST,/api/user/passkey/register/begin,user,PasskeyRegisterBegin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > UserCriticalRateLimit > DisableCache,api-router.go:116
+POST,/api/user/passkey/register/finish,user,PasskeyRegisterFinish,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > UserCriticalRateLimit > DisableCache,api-router.go:117
+POST,/api/user/passkey/verify/begin,user,PasskeyVerifyBegin,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > UserCriticalRateLimit > DisableCache,api-router.go:118
+POST,/api/user/passkey/verify/finish,user,PasskeyVerifyFinish,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > UserCriticalRateLimit > DisableCache,api-router.go:119
+POST,/api/user/pay,user,RequestEpay,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > CriticalRateLimit,api-router.go:125
+POST,/api/user/register,public,Register,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit > TurnstileCheck,api-router.go:79
+POST,/api/user/reset,public,ResetPassword,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > CriticalRateLimit,api-router.go:48
+GET,/api/user/search,admin,SearchUsers,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:159
+DELETE,/api/user/self,user,DeleteSelf,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache,api-router.go:103
+GET,/api/user/self,user,GetSelf,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:100
+PUT,/api/user/self,user,UpdateSelf,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > CriticalRateLimit > DisableCache,api-router.go:102
+GET,/api/user/self/groups,user,GetUserGroups,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:99
+GET,/api/user/sessions,user,GetLoginSessions,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache,api-router.go:96
+DELETE,/api/user/sessions/:sid,user,DeleteLoginSession,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache,api-router.go:97
+POST,/api/user/sessions/revoke-others,user,RevokeOtherLoginSessions,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > DisableCache,api-router.go:98
+PUT,/api/user/setting,user,UpdateUserSetting,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:135
+POST,/api/user/stripe/amount,user,RequestStripeAmount,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:128
+POST,/api/user/stripe/pay,user,RequestStripePay,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > CriticalRateLimit,api-router.go:127
+GET,/api/user/topup,admin,GetAllTopUps,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:157
+POST,/api/user/topup,user,TopUp,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > CriticalRateLimit,api-router.go:124
+POST,/api/user/topup/complete,admin,AdminCompleteTopUp,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:158
+GET,/api/user/topup/info,user,GetTopUpInfo,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:122
+GET,/api/user/topup/self,user,GetUserTopUps,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:123
+POST,/api/user/waffo-pancake/amount,user,RequestWaffoPancakeAmount,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:132
+POST,/api/user/waffo-pancake/pay,user,RequestWaffoPancakePay,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > CriticalRateLimit,api-router.go:133
+POST,/api/user/waffo/amount,user,RequestWaffoAmount,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth,api-router.go:130
+POST,/api/user/waffo/pay,user,RequestWaffoPay,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > DisableCache > UserAuth > CriticalRateLimit,api-router.go:131
+GET,/api/vendors/,admin,GetAllVendors,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:404
+POST,/api/vendors/,admin,CreateVendorMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:407
+PUT,/api/vendors/,admin,UpdateVendorMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:408
+DELETE,/api/vendors/:id,admin,DeleteVendorMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:409
+GET,/api/vendors/:id,admin,GetVendorMeta,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:406
+POST,/api/vendors/operations,admin,ApplyVendorOperation,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:403
+POST,/api/vendors/operations/preview,admin,PreviewVendorOperation,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:402
+GET,/api/vendors/search,admin,SearchVendors,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > AdminAuth,api-router.go:405
+GET,/api/verification,public,SendEmailVerification,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > EmailVerificationRateLimit > TurnstileCheck,api-router.go:46
+POST,/api/verify,user,UniversalVerify,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > CriticalRateLimit > UserCriticalRateLimit > DisableCache,api-router.go:73
+GET,/api/verify/methods,user,GetVerificationMethods,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit > UserAuth > DisableCache,api-router.go:72
+POST,/api/waffo-pancake/webhook/:env,public,WaffoPancakeWebhook,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:69
+POST,/api/waffo/webhook,public,WaffoWebhook,,,RouteTag > Gzip > AccessTokenAudit > BodyStorageCleanup > GlobalAPIRateLimit,api-router.go:66
+GET,/authz/catalog,admin,GetPermissionCatalog,,,AdminAuth,authz-router.go:17
+POST,/channel/:id/key,admin,",",,,AdminAuth,channel-router.go:44
+GET,/dashboard/billing/subscription,token,GetSubscription,,,RouteTag > Gzip > GlobalAPIRateLimit > CORS > TokenAuth,dashboard.go:18
+GET,/dashboard/billing/usage,token,GetUsage,,,RouteTag > Gzip > GlobalAPIRateLimit > CORS > TokenAuth,dashboard.go:20
+GET,/mj/image/:id,public,RelayMidjourneyImage,,,RouteTag > SystemPerformanceCheck,relay-router.go:225
+POST,/mj/insight-face/swap,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:242
+POST,/mj/submit/action,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:228
+POST,/mj/submit/blend,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:235
+POST,/mj/submit/change,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:232
+POST,/mj/submit/describe,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:234
+POST,/mj/submit/edits,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:236
+POST,/mj/submit/imagine,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:231
+POST,/mj/submit/modal,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:230
+POST,/mj/submit/shorten,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:229
+POST,/mj/submit/simple-change,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:233
+POST,/mj/submit/upload-discord-images,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:243
+POST,/mj/submit/video,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:237
+GET,/mj/task/:id/fetch,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:239
+GET,/mj/task/:id/image-seed,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:240
+POST,/mj/task/list-by-condition,token,RelayMidjourney,,,RouteTag > SystemPerformanceCheck > TokenAuth > Distribute,relay-router.go:241
+POST,/pg/chat/completions,user,Playground,,,RouteTag > SystemPerformanceCheck > UserAuth > Distribute,relay-router.go:69
+POST,/v1/alpha/search,token,Relay,RelayFormatOpenAIAlphaSearch,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:115
+POST,/v1/audio/speech,token,Relay,RelayFormatOpenAIAudio,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:146
+POST,/v1/audio/transcriptions,token,Relay,RelayFormatOpenAIAudio,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:140
+POST,/v1/audio/translations,token,Relay,RelayFormatOpenAIAudio,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:143
+POST,/v1/chat/completions,token,Relay,RelayFormatOpenAI,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:105
+POST,/v1/completions,token,Relay,RelayFormatOpenAI,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:102
+GET,/v1/dashboard/billing/subscription,token,GetSubscription,,,RouteTag > Gzip > GlobalAPIRateLimit > CORS > TokenAuth,dashboard.go:19
+GET,/v1/dashboard/billing/usage,token,GetUsage,,,RouteTag > Gzip > GlobalAPIRateLimit > CORS > TokenAuth,dashboard.go:21
+POST,/v1/edits,token,Relay,RelayFormatOpenAIImage,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:130
+POST,/v1/embeddings,token,Relay,RelayFormatEmbedding,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:135
+POST,/v1/engines/:model/embeddings,token,Relay,RelayFormatGemini,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:156
+GET,/v1/files,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:170
+POST,/v1/files,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:171
+DELETE,/v1/files/:id,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:172
+GET,/v1/files/:id/content,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:173
+GET,/v1/fine-tunes,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:175
+POST,/v1/fine-tunes,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:174
+GET,/v1/fine-tunes/:id,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:176
+POST,/v1/fine-tunes/:id/cancel,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:177
+GET,/v1/fine-tunes/:id/events,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:178
+POST,/v1/images/variations,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:169
+POST,/v1/messages,token,Relay,RelayFormatClaude,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:97
+GET,/v1/models,token,ListModels,,,RouteTag > TokenAuth,relay-router.go:25
+POST,/v1/models/*path,token,Relay,RelayFormatGemini,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:159
+DELETE,/v1/models/:model,token,RelayNotImplemented,,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:179
+GET,/v1/models/:model,token,RetrieveModel,,,RouteTag > TokenAuth,relay-router.go:36
+POST,/v1/moderations,token,Relay,RelayFormatOpenAI,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:164
+GET,/v1/realtime,token,Relay,RelayFormatOpenAIRealtime,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:85
+POST,/v1/rerank,token,Relay,RelayFormatRerank,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:151
+GET,/v1/responses,token,ResponsesWebSocket,,,RouteTag > SystemPerformanceCheck > TokenAuth,relay-router.go:78
+POST,/v1/responses/compact,token,Relay,RelayFormatOpenAIResponsesCompaction,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:110
+GET,/v1/tasks/:key,token,GetTask,,,RouteTag > TokenAuth,task-router.go:24
+POST,/v1/tasks/:key,token,RelayTask,,,RouteTag > TokenAuth > PrepareTaskPluginSubmit > Distribute,task-router.go:18
+GET,/v1/tasks/:key/artifacts,token,GetTaskArtifacts,,,RouteTag > TokenAuth,task-router.go:25
+GET,/v1/tasks/:key/artifacts/:artifact_key/content,public,TaskArtifactContent,,,,task-router.go:34
+HEAD,/v1/tasks/:key/artifacts/:artifact_key/content,public,TaskArtifactContent,,,,task-router.go:35
+POST,/v1/tools/fetch,token,Relay,RelayFormatDeepSeekTools,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:123
+POST,/v1/tools/search,token,Relay,RelayFormatDeepSeekTools,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:120
+GET,/v1/video/generations/:task_id,token,RelayTaskFetch,,,RouteTag > TokenAuth > Distribute,video-router.go:30
+POST,/v1/videos/:video_id/remix,token,RelayTask,,,RouteTag > TokenAuth > Distribute,video-router.go:31
+GET,/v1beta/models,token,ListModels,,,RouteTag > TokenAuth,relay-router.go:50
+POST,/v1beta/models/*path,token,Relay,RelayFormatGemini,,RouteTag > SystemPerformanceCheck > TokenAuth > ModelRequestRateLimit > Distribute,relay-router.go:218
+GET,/v1beta/openai/models,token,ListModels,,,RouteTag > TokenAuth,relay-router.go:59

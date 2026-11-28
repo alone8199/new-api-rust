@@ -1,0 +1,23 @@
+[package]
+name = "nac-storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nac-core.workspace = true
+nac-config.workspace = true
+nac-observability.workspace = true
+sqlx.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+parking_lot.workspace = true
+once_cell.workspace = true
+futures.workspace = true
+async-trait.workspace = true
+dashmap.workspace = true
+uuid.workspace = true

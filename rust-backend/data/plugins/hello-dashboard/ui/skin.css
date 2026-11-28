@@ -1,0 +1,29 @@
+# 插件给宿主注入的样式。
+#
+# 一个真实插件改宿主外观的典型做法是「加类名 + 覆盖变量」，而不是
+# 用 `!important` 硬改 —— 后者会在内核升级后把整页搞乱。
+#
+# 这里只演示能力，选择器限定在插件自己拥有的元素上，
+# 所以默认外观与原版**逐像素一致**，装上这个插件也看不出差别。
+
+/* 插件菜单项右侧的计数徽标（由插件的 header 面板通过 setBadge 触发） */
+[data-plugin-badge='hello-dashboard'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-inline-start: auto;
+  border-radius: 999px;
+  background: var(--primary, #3b82f6);
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 插件页 iframe 的容器：给一点呼吸感，但不改宿主任何既有间距 */
+[data-plugin-surface='hello-dashboard'] {
+  border-radius: 12px;
+  overflow: hidden;
+}

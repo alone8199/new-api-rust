@@ -1,0 +1,19 @@
+[package]
+name = "nac-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+rand.workspace = true
+sha2.workspace = true
+regex.workspace = true
+once_cell.workspace = true
+http.workspace = true
+# 仅需要 FromRow derive；不引入任何数据库驱动，保持 core 为依赖图叶子。
+sqlx = { version = "0.8", default-features = false, features = ["macros"] }

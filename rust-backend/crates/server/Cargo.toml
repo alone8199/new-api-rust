@@ -1,0 +1,23 @@
+[package]
+name = "nac-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nac-core.workspace = true
+nac-config.workspace = true
+nac-storage.workspace = true
+nac-api.workspace = true
+nac-auth.workspace = true
+nac-billing.workspace = true
+nac-channel.workspace = true
+nac-relay.workspace = true
+nac-observability.workspace = true
+nac-plugin.workspace = true
+rand.workspace = true
+axum.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true

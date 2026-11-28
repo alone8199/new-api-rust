@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>用量速览</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: #0f172a;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --primary: #3b82f6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fg: #e2e8f0;
+          --muted: #94a3b8;
+          --border: #1e293b;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 14px;
+        font: 13px/1.5 -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+        color: var(--fg);
+        background: transparent;
+      }
+      .row { display: flex; align-items: baseline; justify-content: space-between; }
+      .k { color: var(--muted); }
+      .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .bar {
+        height: 6px;
+        margin: 10px 0 12px;
+        border-radius: 999px;
+        background: var(--border);
+        overflow: hidden;
+      }
+      .bar > i { display: block; height: 100%; width: 0; background: var(--primary); }
+      button {
+        width: 100%;
+        font: inherit;
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--fg);
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <span class="k">入站请求</span>
+      <span class="v" id="hits">-</span>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <button id="open">打开完整页面</button>
+
+    <script src="bridge.js"></script>
+    <script>
+      // 顶栏按钮点开的就是这个面板：不打断用户当前所在的页面
+      napi.onInit(function () {
+        napi
+          .request('stats')
+          .then(function (d) {
+            var hits = (d && d.hits) || 0
+            document.getElementById('hits').textContent = hits
+            document.getElementById('bar').style.width =
+              Math.min(100, hits) + '%'
+            napi.fit()
+          })
+          .catch(function () {
+            document.getElementById('hits').textContent = '读取失败'
+          })
+      })
+      document.getElementById('open').onclick = function () {
+        napi.navigate('/p/hello-dashboard')
+      }
+    </script>
+  </body>
+</html>

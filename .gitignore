@@ -1,0 +1,24 @@
+# 构建产物
+rust-backend/target/
+frontend/dist/
+frontend/node_modules/
+_archive/
+_analysis/
+
+# 数据库与本地数据
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# 日志与临时文件
+*.log
+/tmp/
+.DS_Store
+
+# 环境与密钥
+.env
+.env.*
+*.pem
+.cloudstudio

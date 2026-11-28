@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>插件卡片</title>
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px;
+        font: 13px/1.5 -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+        background: transparent;
+        color: inherit;
+      }
+      .dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        background: #22c55e;
+        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+        flex: none;
+      }
+      .text { display: flex; flex-direction: column; }
+      .title { font-weight: 600; }
+      .desc { opacity: 0.65; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <span class="dot"></span>
+    <span class="text">
+      <span class="title">示例插件正在运行</span>
+      <span class="desc">来自 hello-dashboard 的仪表盘卡片（slot: dashboard.overview.top）</span>
+    </span>
+    <script>
+      // 把自身高度报给宿主，避免 iframe 固定高度造成上下留白。
+      // 用 ResizeObserver 而不是一次性测量：字体加载完、换行变化都会改高度。
+      function reportHeight() {
+        var h = Math.ceil(document.documentElement.getBoundingClientRect().height)
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: 'plugin:resize', height: h }, '*')
+        }
+      }
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'plugin:ready', plugin: 'hello-dashboard' }, '*')
+        reportHeight()
+        if (window.ResizeObserver) {
+          new ResizeObserver(reportHeight).observe(document.body)
+        }
+      }
+    </script>
+  </body>
+</html>

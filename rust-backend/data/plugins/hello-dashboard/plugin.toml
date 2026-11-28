@@ -1,0 +1,89 @@
+# 示例插件：给管理后台加一个菜单项 + 一整页 + 一个仪表盘卡片
+#
+# 这个插件的目的是把「插件能对界面做什么」演示完整：
+#   1. sidebar_item —— 在侧边栏「插件」分组里加一个菜单项
+#   2. page         —— 菜单点进去是一整页（iframe 沙箱渲染）
+#   3. widget       —— 概览页顶上塞一张卡片
+#   4. hooks        —— 顺手演示请求阶段改写模型名
+
+id = "hello-dashboard"
+name = "示例：用量速览"
+version = "1.0.0"
+api_version = "1"
+author = "new-api (Rust)"
+description = "演示插件如何添加侧边栏菜单、自定义页面与仪表盘卡片"
+license = "MIT"
+
+# 能力白名单。没声明的能力，host.* 调用一律被拒。
+permissions = ["ui:inject", "kv:store", "log:write"]
+
+# 挂载的 Hook。这里只挂一个入站日志，验证 Hook 链路是通的。
+hooks = ["request.ingress"]
+
+entrypoint = "plugin.js"
+
+# ---------------------------------------------------------------- 侧边栏菜单
+[[ui_extensions]]
+kind = "sidebar_item"
+group = "plugin"          # chat / general / personal / admin / plugin
+title = "用量速览"
+icon = "gauge"
+path = "/p/hello-dashboard"
+required_role = 1
+order = 10
+
+# ---------------------------------------------------------------- 自定义页面
+[[ui_extensions]]
+kind = "page"
+path = "/p/hello-dashboard"
+entry = "index.html"
+render = "iframe"
+title = "用量速览"
+icon = "gauge"
+order = 10
+
+# ---------------------------------------------------------------- 仪表盘卡片
+[[ui_extensions]]
+kind = "widget"
+slot = "dashboard.overview.top"
+entry = "widget.html"
+render = "iframe"
+# 只有管理员能看到（0 = 所有人）
+required_role = 0
+order = 20
+
+# ---------------------------------------------------------------- 顶栏按钮
+# 有 entry 就弹出面板（不打断当前页），只给 path 则直接跳转。
+[[ui_extensions]]
+kind = "header_item"
+title = "用量速览"
+icon = "activity"
+entry = "header.html"
+required_role = 1
+order = 30
+
+# ---------------------------------------------------------------- 头像菜单
+[[ui_extensions]]
+kind = "user_menu_item"
+title = "我的用量速览"
+icon = "gauge"
+path = "/p/hello-dashboard"
+required_role = 1
+order = 40
+
+# ---------------------------------------------------------------- 设置区块
+# 渲染在「系统设置」页底部，用户不用记住另一个路径。
+[[ui_extensions]]
+kind = "settings_section"
+title = "用量速览"
+entry = "settings.html"
+required_role = 100         # 只有超级管理员（ROLE.SUPER_ADMIN）看得到
+order = 50
+
+# ---------------------------------------------------------------- 注入样式
+# 只改插件自己拥有的元素，装上也不会让原版外观发生变化。
+[[ui_extensions]]
+kind = "style"
+entry = "skin.css"
+title = "hello-dashboard skin"
+order = 60
