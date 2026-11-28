@@ -217,7 +217,9 @@ export function PluginFrame({
         height:
           height ??
           (autoHeight?.url === extension.entry_url ? autoHeight.height : undefined) ??
-          360,
+          // 自适应高度要等插件 `plugin:resize` 上报；在那之前给一个保守值，
+          // 360 会让设置页里的插件区块先撑出一大片空白再缩回去
+          160,
         border: 0,
         display: 'block',
         // 插件自带背景，宿主底色不该透出来造成「半透明」的错觉
@@ -427,16 +429,22 @@ export function PluginSettingsSections() {
           key={`${item.plugin_id}:${item.title}`}
           className='bg-card rounded-xl border p-4'
         >
-          <header className='mb-3 flex items-center justify-between'>
+          <header className='mb-3 flex items-center justify-between gap-2'>
             <h3 className='text-sm font-semibold'>{item.title}</h3>
-            <span className='text-muted-foreground text-xs'>
-              {item.plugin_name}
-            </span>
+            {/* 插件名与区块标题同名时不再重复一遍：设置页里
+                「内容护栏 / 内容护栏」并排出现，看着像渲染了两遍 */}
+            {item.plugin_name && item.plugin_name !== item.title && (
+              <span className='text-muted-foreground text-xs'>
+                {item.plugin_name}
+              </span>
+            )}
           </header>
+          {/* 背景透明：插件只画表单项，卡片/底色由宿主提供，
+              避免「卡片里套卡片」的层叠观感 */}
           <PluginFrame
             extension={item}
             height={undefined}
-            className='rounded-lg'
+            className='rounded-lg bg-transparent'
             title={item.title}
           />
         </section>
