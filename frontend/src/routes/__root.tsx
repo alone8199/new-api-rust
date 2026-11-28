@@ -28,6 +28,7 @@ import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 
 import { NavigationProgress } from '@/components/navigation-progress'
+import { RoutePendingSkeleton } from '@/components/route-pending'
 import { Toaster } from '@/components/ui/sonner'
 import { ThemeCustomizationProvider } from '@/context/theme-customization-provider'
 import { saveAffiliateCode } from '@/features/auth/lib/storage'
@@ -151,4 +152,9 @@ export const Route = createRootRouteWithContext<{
   component: RootComponent,
   notFoundComponent: NotFoundError,
   errorComponent: GeneralError,
+  // 路由 chunk 还在下载时显示同构骨架，而不是整屏空白。
+  defaultPendingComponent: RoutePendingSkeleton,
+  // 150ms 内就绪的不闪骨架；一旦显示就至少留 300ms，避免「闪一下又没了」。
+  defaultPendingMs: 150,
+  defaultPendingMinMs: 300,
 })

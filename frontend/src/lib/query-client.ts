@@ -16,7 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  keepPreviousData,
+} from '@tanstack/react-query'
 
 import { handleServerError } from './handle-server-error'
 import { getServerErrorStatus } from './server-error-message'
@@ -44,7 +49,14 @@ export function createAppQueryClient(
           return ![401, 403].includes(getServerErrorStatus(error) ?? 0)
         },
         refetchOnWindowFocus: false,
-        staleTime: 10 * 1000,
+        // 原来只有 10s：用户在菜单间来回切一下，超过 10 秒就要重新等一轮
+        // 网络往返。管理台的数据变化没那么快，60s 足够新鲜，而「回到刚才那页
+        // 立刻有内容」的收益要大得多。
+        staleTime: 60 * 1000,
+        // 保留 10 分钟，让「切走再切回」命中缓存而不是重新请求。
+        gcTime: 10 * 60 * 1000,
+        // 翻页 / 改筛选时保留上一屏：避免表格先清空再填回来的闪烁。
+        placeholderData: keepPreviousData,
       },
     },
     mutationCache: new MutationCache({

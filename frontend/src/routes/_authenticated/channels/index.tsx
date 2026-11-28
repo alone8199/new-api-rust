@@ -20,6 +20,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import z from 'zod'
 
 import { Channels } from '@/features/channels'
+import { warmRouteData } from '@/lib/route-warmup'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -44,5 +45,10 @@ export const Route = createFileRoute('/_authenticated/channels/')({
     }
   },
   validateSearch: channelsSearchSchema,
+  // 预热首屏数据：悬停菜单时 preload 就会跑这里，点击时数据已在路上。
+  // 刻意不 await —— 预取不该阻塞导航。
+  loader: ({ context }) => {
+    warmRouteData('/channels', context.queryClient)
+  },
   component: Channels,
 })

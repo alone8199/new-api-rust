@@ -21,6 +21,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { TaskPlugins } from '@/features/task-plugins'
 import { taskPluginsSearchSchema } from '@/features/task-plugins/lib/plugin-kinds'
 import { ROLE } from '@/lib/roles'
+import { warmRouteData } from '@/lib/route-warmup'
 import { useAuthStore } from '@/stores/auth-store'
 
 export const Route = createFileRoute('/_authenticated/task-plugins/')({
@@ -29,5 +30,8 @@ export const Route = createFileRoute('/_authenticated/task-plugins/')({
     if (auth.user?.role !== ROLE.SUPER_ADMIN) throw redirect({ to: '/403' })
   },
   validateSearch: taskPluginsSearchSchema,
+  loader: ({ context }) => {
+    warmRouteData('/task-plugins', context.queryClient)
+  },
   component: TaskPlugins,
 })

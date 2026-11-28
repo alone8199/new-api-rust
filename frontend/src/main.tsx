@@ -52,7 +52,9 @@ const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultPreload: 'intent',
-  defaultPreloadStaleTime: 0,
+  // 原来 0 意味着「预加载完立刻算过期」，导航时又重跑一遍，预加载白做。
+  // 给 30s：悬停预热的 chunk 与 loader 数据在整个浏览窗口都还有效。
+  defaultPreloadStaleTime: 30_000,
 })
 
 // Register the router instance for type safety
