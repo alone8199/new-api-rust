@@ -110,11 +110,34 @@ order = 10
 | `ui:inject` | 任何 UI 扩展（清单声明或运行时注册） | 低 |
 | `log:write` | `host.log` | 低 |
 | `metrics:write` | 写指标 | 低 |
-| `admin:api` | `host.api.request`（以宿主 root 身份调用本机全部 HTTP 端点） | ★ 高危 |
+| `admin:api` | `host.api.request` **总开关**：以宿主 root 身份调用任意内部端点（含插件管理） | ★ 高危 |
+| `api:auth` | `host.auth.*`：登录、注册、登出、刷新、自身资料 | ★ 高危 |
+| `api:users` | `host.users.*`：用户管理、额度、封禁、会话 | ★ 高危 |
+| `api:topup` | `host.topup.*`：充值订单、兑换码核销 | ★ 高危 |
+| `api:channels` | `host.channels.*`：渠道增删改查、测试、健康度 | ★ 高危 |
+| `api:tokens` | `host.tokens.*`：API 令牌增删改查 | ★ 高危 |
+| `api:logs` | `host.logs.*`：日志查询与导出 | ★ 高危 |
+| `api:redemption` | `host.redemption.*`：兑换码生成与作废 | ★ 高危 |
+| `api:groups` | `host.groups.*`：分组读写 | ★ 高危 |
+| `api:models` | `host.models.*`：模型元数据与定价 | ★ 高危 |
+| `api:options` | `host.options.*`：系统设置读写 | ★ 高危 |
+| `api:data` | `host.data.*`：用量与流量统计 | ★ 高危 |
+| `api:system` | `host.system.*`：公开站点信息（状态、公告、定价、排行） | 低 |
 | `cron` | 定时任务（`system.cron`） | 中 |
 | `worker` | 后台 Worker（`system.worker`） | 中 |
 
 ★ 高危能力在管理员安装/启用插件时会要求二次确认。
+
+**为什么要分细粒度**：`api:*` 系列都通过内部桥以 root 身份执行，能力等价于管理员。
+过去只有一个 `admin:api` 总开关，装一个「日志分析」插件也得把整个管理面交出去。
+现在管理员可以只批 `api:logs`，该插件就只能打 `/api/log*`，越权调用会被宿主在桥内直接拒绝：
+
+```
+缺少 api:users 权限（路径 /api/user）
+```
+
+申请了 `admin:api` 的插件不受路径限制（总开关语义）；只申请细粒度权限的插件
+只能访问各自命名空间覆盖的端点，`host.api.request` 打表外路径同样会被拒。
 
 ---
 
@@ -181,24 +204,97 @@ plugin.onRequest = function (method, ctx) {
 | `host.kv.del(key)` | 删除插件私有 KV | `kv:store` |
 | `host.http.request({ method, url, headers, body, timeout_ms })` | 向外发 HTTP 请求（域名受白名单约束） | `net:http` |
 | `host.db.query(sql, params)` | 参数化 SQL；表名必须含 `plugin_` 前缀 | `db:read` / `db:write` |
-| `host.api.request({ method, path, body })` | **内部 API 桥**：以宿主 root 身份调用本机任意 HTTP 端点（登录注册、用户、渠道、令牌、日志……），返回 `{status, body}`。令牌由宿主每次调用现铸，插件拿不到凭证本身 | `admin:api` |
+| `host.kv.list(prefix)` | 枚举私有空间里以 `prefix` 开头的键（返回值已剥掉命名空间） | `kv:store` |
+| `host.api.request({ method, path, body })` | **内部 API 桥**：以宿主 root 身份调用任意本机端点，返回 `{status, ok, data, body}`。令牌由宿主每次现铸，插件拿不到凭证 | `admin:api` |
 | `host.ui.register({ kind, ... })` | **运行时**动态追加 UI 扩展 | `ui:inject` |
 
-> 注意：`host.ui.register` 运行时只允许 `sidebar_item / page / slot / widget` 四种。
+> `host.ui.register` 运行时只允许 `sidebar_item / page / slot / widget` 四种。
 
-`host.api` 的典型用法——理论上插件可以基于它造出一个自己的「子 new-api」：
+### 领域命名空间（对齐原版 new-api 端点）
+
+每个函数返回统一的 `{ status, ok, data, body }`：`status` 是 HTTP 状态码，
+`ok` 是 `2xx` 判定，`data` 已 `JSON.parse`（宿主响应体），`body` 是响应原文。
+**非 2xx 不抛异常**（业务失败由插件自行降级），**桥级错误（缺权限）抛异常**。
+
+| 命名空间 | 函数 | 端点 | 能力 |
+| --- | --- | --- | --- |
+| `host.system` | `status()` `notice()` `about()` `setup()` | `GET /api/status` `/notice` `/about` `/setup` | `api:system` |
+| | `uptime()` `pricing()` `rankings()` `errorCodes()` `oauthProviders()` | `GET /api/uptime/status` `/pricing` `/rankings` `/error_codes` `/oauth/providers` | `api:system` |
+| | `sendVerification(email)` | `POST /api/verification` | `api:system` |
+| `host.auth` | `login(user, pass[, code])` `register(payload)` | `POST /api/user/login` `/register` | `api:auth` |
+| | `logout()` `refresh()` `self()` | `POST /api/user/logout` `/auth/refresh`，`GET /api/user/self` | `api:auth` |
+| | `updateSelf(patch)` `changePassword(payload)` `issueAccessToken(payload)` | `PUT /api/user/self` `/password`，`POST /api/user/token` | `api:auth` |
+| `host.users` | `list(params)` `update(data)` `remove(id)` | `GET/PUT /api/user`，`DELETE /api/user/{id}` | `api:users` |
+| | `setStatus(id, status)` `adjustQuota(id, delta)` | `POST /api/user/status` `/quota` | `api:users` |
+| | `sessions()` `revokeSession(sid)` `revokeOtherSessions()` `accessTokens()` | `/api/user/sessions*` `/api/user/access_tokens` | `api:users` |
+| `host.topup` | `list(params)` `complete(data)` | `GET /api/topup`，`POST /api/topup/complete` | `api:topup` |
+| | `records(params)` `info()` `redeem(code)` | `/api/user/topup*` | `api:topup` |
+| `host.channels` | `list(params)` `create(data)` `update(data)` `remove(id)` | `GET/POST/PUT /api/channel`，`DELETE /api/channel/{id}` | `api:channels` |
+| | `setStatus(id, status)` `test(id[, model])` `health()` | `POST /api/channel/{id}/status` `/test`，`GET /api/channel/health` | `api:channels` |
+| | `ops()` `modelsEnabled()` `defaultBaseUrls()` | `GET /api/channel/ops` `/models_enabled` `/default_base_urls` | `api:channels` |
+| `host.tokens` | `list(params)` `create(data)` `update(data)` `remove(id)` `batchRemove(ids)` | `/api/token*` | `api:tokens` |
+| `host.logs` | `list(params)` `stat(params)` `detail(id)` `export(params)` | `/api/log*` | `api:logs` |
+| | `self(params)` `selfStat(params)` | `GET /api/log/self` `/self/stat` | `api:logs` |
+| `host.redemption` | `list(params)` `create(data)` `void(ids)` | `GET/POST /api/redemption`，`POST /api/redemption/void` | `api:redemption` |
+| `host.groups` | `all()` `available()` `upsert(data)` `remove(name)` | `/api/group*` | `api:groups` |
+| `host.models` | `list()` `upsert(data)` `remove(name)` `pricing()` | `GET /api/models`，`PUT /api/model`，`GET /api/pricing` | `api:models` |
+| `host.options` | `list(params)` `update(data)` | `GET/PUT /api/option` | `api:options` |
+| `host.data` | `all(params)` `self(params)` | `GET /api/data` `/api/data/self` | `api:data` |
+| `host.plugin` | `list()` `rescan()` | `GET /api/plugin`，`POST /api/plugin/rescan` | `admin:api` |
+
+### 用插件造一个「子 new-api」
+
+领域命名空间足够覆盖一个独立站点的全部业务，插件只需要自己的前端页面：
 
 ```js
-// 注册一个新用户（登录注册等一切端点都能调）
-var res = host.api.request({ method: 'POST', path: '/api/user/register',
-  body: { username: 'u1', password: '...', password2: '...' } })
-if (res.status === 200) { /* res.body 是宿主响应原文（JSON 字符串） */ }
+plugin.onRequest = function (method, ctx) {
+  const p = (ctx && ctx.payload) || {}
 
-// 拉用户列表
-var users = JSON.parse(host.api.request({ method: 'GET', path: '/api/user/?page=1' }).body)
+  if (method === 'signup') {
+    // 1) 建账号：直接落宿主的用户体系（额度、分组、邀请码全都生效）
+    const reg = host.auth.register({ username: p.username, password: p.password })
+    if (!reg.ok) throw new Error(reg.data && reg.data.message)
+
+    // 2) 签发一个长期 API 令牌并返回给调用方
+    const tok = host.tokens.create({ name: p.username, unlimited_quota: true })
+    return { key: tok.data.data.key }
+  }
+
+  if (method === 'usage') {
+    // 3) 自己的用量看板：读日志 + 统计
+    const stat = host.logs.selfStat({ start_timestamp: 0 })
+    return stat.data.data
+  }
+
+  if (method === 'grant') {
+    // 4) 管理员给用户充值：正数加、负数扣
+    host.users.adjustQuota(p.user_id, p.delta)
+    return { ok: true }
+  }
+}
 ```
+
+同一个插件还能顺手把界面变成自己的站点：用 `override` 隐藏原版入口、
+用 `style` 换肤、用 `page` 挂自己的首页——见下节。
 > `header_item / user_menu_item / settings_section / style` 属于"全局观感"类扩展，
 > 必须写在 `plugin.toml` 清单里，由管理员在安装时过目确认。
+
+---
+
+## 安装 / 停用 / 删除
+
+三件事的边界很清楚，插件作者需要知道自己的代码在什么时候还在跑：
+
+| 操作 | Hook | UI 扩展 | RPC | 磁盘 | 管理页列表 |
+| --- | --- | --- | --- | --- | --- |
+| 启用 | ✅ | ✅ | ✅ | 保留 | 显示（开） |
+| 停用 | ❌ | ❌ | ❌（明确报「插件已停用」） | 保留 | **仍显示**（关闭态） |
+| 删除 | ❌ | ❌ | ❌ | **删除目录 + 私有 KV** | 消失 |
+
+- **停用是可逆的**：状态持久化在 `options.plugin_disabled`（JSON 数组），
+  重启后不会自动恢复启用；管理页开关随时可以再打开。
+- 停用的插件**不占用 QuickJS 线程**：只保留清单，用来渲染列表与详情。
+- **删除是不可逆的**：插件目录、`plugin_kv.<id>.*` 全部清掉，等同于从未安装。
 
 ---
 
@@ -419,7 +515,7 @@ Content-Type: application/json
 | `GET /api/plugin/task` | 管理员 | 插件任务页清单 |
 | `GET /api/plugin/task/{key}` | 管理员 | 单插件详情（概览 / 源码 / 版本记录） |
 | `GET /api/plugin/task/{key}/versions` | 管理员 | 版本记录 |
-| `POST /api/plugin/task/{key}/status` | 管理员 | 启用 / 停用（只摘出运行时，不动磁盘文件） |
+| `POST /api/plugin/task/{key}/status` | 管理员 | 启用 / 停用：停用只摘出运行时（Hook、UI、RPC 全部下线），目录保留、列表仍在，状态写入 `options.plugin_disabled`，重启后保持 |
 | `POST /api/plugin/task/{key}/activate` | 管理员 | 激活指定版本 |
 | `DELETE /api/plugin/task/{key}` | 管理员 | **全量删除**：摘除运行时 + 清私有 KV + 删插件目录（含全部版本存档），不可逆 |
 | `DELETE /api/plugin/task/{key}/versions/{version}` | 管理员 | 停用并移出运行时（兼容旧前端的温和形态） |
