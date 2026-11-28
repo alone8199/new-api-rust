@@ -713,15 +713,56 @@ pub async fn plugin_task_dryrun(State(_state): State<Arc<AppState>>) -> ApiResul
 
 /// `GET /api/task_plugin_options`：任务插件暴露的配置项。
 pub async fn task_plugin_options(State(state): State<Arc<AppState>>) -> ApiResult<Response> {
-    Ok(ok(json!({
-        "plugins": state.plugins.descriptors(),
-        "options": Vec::<serde_json::Value>::new(),
-    })))
+    // 形状必须与原版一致：`data` 是一个**扁平数组**，前端直接 `.filter(...)`。
+    // 之前返回 `{ plugins, options }` 对象，前端对对象调 filter 直接抛类型错误，
+    // 于是在渠道弹窗里表现为「加载插件失败」——明明接口是 200。
+    let mut out = Vec::new();
+    for d in state.plugins.descriptors() {
+        // 停用的插件不能被渠道绑定：它此刻没有运行时，绑定只会让请求失败。
+        if d.get("enabled").and_then(|v| v.as_bool()) == Some(false) {
+            continue;
+        }
+        let meta = d.get("meta").cloned().unwrap_or_default();
+        let flag = |k: &str| d.get(k).and_then(serde_json::Value::as_bool).unwrap_or(false);
+        // 一个插件至少要能承担一件与渠道有关的事（提交任务、转发、登录取凭证、
+        // 刷新凭证、处理请求），否则它只是纯 UI 插件，不该出现在绑定下拉里。
+        let bindable = flag("task") || flag("provider") || flag("login") || flag("refresh")
+            || flag("transform");
+        if !bindable {
+            continue;
+        }
+        out.push(json!({
+            "key": meta.get("key").cloned().unwrap_or_default(),
+            "name": meta.get("name").cloned().unwrap_or_default(),
+            "name_i18n": meta.get("name").cloned().unwrap_or_default(),
+            "description": meta.get("description").cloned().unwrap_or_default(),
+            "icon": meta.get("icon").cloned().unwrap_or_default(),
+            "hasIcon": d.get("has_icon").and_then(serde_json::Value::as_bool).unwrap_or(false),
+            "website": meta.get("website").cloned().unwrap_or_default(),
+            "baseUrl": serde_json::Value::Null,
+            // QuickJS 插件不写死模型清单：模型由渠道配置决定，这里给空数组
+            // 而不是 null，前端 `option.models.map` 才不会炸。
+            "models": Vec::<String>::new(),
+            "channelTypes": meta.get("channelTypes").cloned().unwrap_or(serde_json::Value::Null),
+            "upstreams": serde_json::Value::Null,
+            "task": flag("task"),
+            "provider": flag("provider"),
+            "login": flag("login"),
+            "refresh": flag("refresh"),
+            "transform": flag("transform"),
+            "stages": json!(["request"]).as_array().cloned().unwrap_or_default(),
+            "optional": false,
+            "configSchema": serde_json::Value::Null,
+            "sortPriority": 100,
+        }));
+    }
+    Ok(ok(out))
 }
 
 /// `GET /api/request_plugin/instances`：请求钩子插件的运行实例。
 pub async fn request_plugin_instances(State(state): State<Arc<AppState>>) -> ApiResult<Response> {
-    Ok(ok(json!(state.plugins.instances())))
+    // 前端读的是 `data.instances`，直接给数组会让页面读到 undefined 而永远空着。
+    Ok(ok(json!({ "instances": state.plugins.instances() })))
 }
 
 // ---------------------------------------------------------------- 订阅

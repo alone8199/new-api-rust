@@ -382,3 +382,60 @@ async fn disable_keeps_plugin_listed_and_persists() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `GET /api/task_plugin_options` 必须把**有请求处理能力**的插件列出来。
+///
+/// 这条曾经是空的：内部把插件摘要（`summaries()`）当成描述符返回，于是
+/// 端点里读不到 `meta.key` 与 `transform`，所有插件都被过滤掉。接口 200、
+/// 数组为空，渠道弹窗只是「没有可选插件」——不报错，也没人会发现。
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn task_plugin_options_lists_bindable_plugins() {
+    let store = Store::in_memory().await.expect("内存库");
+    seed_root(&store).await;
+
+    let dir = std::env::temp_dir().join(format!("nac-plugin-options-{}", std::process::id()));
+    let pdir = dir.join("guard-demo");
+    std::fs::create_dir_all(pdir.join("ui")).unwrap();
+    std::fs::write(
+        pdir.join("plugin.toml"),
+        "id = \"guard-demo\"\n\
+         name = \"脱敏演示\"\n\
+         version = \"1.0.0\"\n\
+         api_version = \"1\"\n\
+         permissions = [\"ui:inject\"]\n\
+         hooks = [\"request.body_rewrite\"]\n\
+         entrypoint = \"plugin.js\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        pdir.join("plugin.js"),
+        "plugin = { onHook: function () { return null } }",
+    )
+    .unwrap();
+
+    let mgr = Arc::new(PluginManager::load_all(&dir, store.clone()));
+    let (state, jwt) = app_state(store.clone(), Some(mgr.clone())).await;
+    let token = jwt.issue(1, role::ROOT, 0, TokenKind::Access);
+    let app = build_router(state);
+
+    let req = axum::http::Request::builder()
+        .uri("/api/task_plugin_options")
+        .header("Authorization", format!("Bearer {token}"))
+        .body(Body::empty())
+        .unwrap();
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), 200);
+    let v: Value =
+        serde_json::from_slice(&axum::body::to_bytes(resp.into_body(), 1 << 20).await.unwrap())
+            .unwrap();
+    let items = v["data"].as_array().expect("data 是数组");
+    let item = items
+        .iter()
+        .find(|i| i["key"] == "guard-demo")
+        .unwrap_or_else(|| panic!("应列出 guard-demo，实际: {v}"));
+    assert_eq!(item["transform"], true, "挂了 request.* Hook 应算 transform");
+    assert_eq!(item["task"], false);
+    assert!(item["models"].is_array(), "models 必须是数组，前端会直接 map");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

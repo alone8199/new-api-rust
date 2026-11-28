@@ -740,15 +740,18 @@ impl PluginManager {
             .map(|(m, _)| {
                 let enabled = self.is_enabled(&m.id);
                 let poisoned = self.poison_state(&m.id).unwrap_or(false);
+                // 请求处理能力：挂了任意 `request.*` Hook 就是 transform。
+                // 原版前端靠这个字段把插件放进「请求处理」页签，并允许渠道
+                // 绑定（`task !== false || provider === true` 才算渠道插件）。
+                let transform = m.hooks.iter().any(|h| h.starts_with("request."));
                 json!({
                     // parts：前端按 task / channel(transform) / request processing
-                    // 分页签展示。QuickJS 插件统一归入「Task」页签，
-                    // 其余三个部分显式 false，避免被当成渠道适配器。
-                    "task": true,
+                    // 分页签展示。QuickJS 插件不做任务提交，归入请求处理。
+                    "task": false,
                     "provider": false,
                     "login": false,
                     "refresh": false,
-                    "transform": false,
+                    "transform": transform,
                     "meta": {
                         "key": m.id,
                         "name": m.name,
@@ -995,7 +998,11 @@ impl PluginHost for PluginManager {
     }
 
     fn descriptors(&self) -> Vec<Value> {
-        self.summaries()
+        // 注意是 task_descriptors 而不是 summaries：前者的形状是前端建模过的
+        // （`meta.key`、`task`/`transform` 标志、`enabled` 状态）。返回内部摘要
+        // 会让 `GET /api/task_plugin_options` 读不到 `meta`，把插件全过滤成空数组
+        // —— 接口 200、列表空，最难查的那一类。
+        self.task_descriptors()
     }
 
     fn instances(&self) -> Vec<Value> {
