@@ -18,6 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { CommandMenu } from '@/components/command-menu'
 import { PluginStyles } from '@/features/plugins/components/plugin-frame'
+import { PluginOverrides, PluginRouteOverride } from '@/features/plugins/components/plugin-overrides'
+import { useRouteOverride } from '@/features/plugins/api'
 import { AnimatedOutlet } from '@/components/page-transition'
 import { SkipToMain } from '@/components/skip-to-main'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -37,6 +39,8 @@ type AuthenticatedLayoutProps = {
 export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
   const signedIn = useAuthStore((s) => !!s.auth.user)
+  // 插件的整页替换 override：命中当前路径时用插件页接管原版页面
+  const routeOverride = useRouteOverride()
   // Unmount pages on sign-out, otherwise their queries refetch and toast "Session expired!" / "invalid access token"
   if (!signedIn) return null
 
@@ -56,13 +60,19 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
                 'peer-data-[variant=inset]:h-[calc(100svh-var(--app-header-height,0px)-(var(--spacing)*4))]'
               )}
             >
-              {props.children ?? <AnimatedOutlet />}
+              {routeOverride ? (
+                <PluginRouteOverride />
+              ) : (
+                (props.children ?? <AnimatedOutlet />)
+              )}
             </SidebarInset>
           </div>
         </SidebarProvider>
         <CommandMenu />
         {/* 插件注入的 CSS。没有 `kind = "style"` 的插件时渲染 null */}
         <PluginStyles />
+        {/* 插件对原版界面的魔改（隐藏菜单 / 嵌入 DOM） */}
+        <PluginOverrides />
       </SearchProvider>
     </LayoutProvider>
   )

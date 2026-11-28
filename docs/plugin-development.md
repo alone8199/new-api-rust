@@ -110,7 +110,7 @@ order = 10
 | `ui:inject` | 任何 UI 扩展（清单声明或运行时注册） | 低 |
 | `log:write` | `host.log` | 低 |
 | `metrics:write` | 写指标 | 低 |
-| `admin:api` | 管理面 API | ★ 高危 |
+| `admin:api` | `host.api.request`（以宿主 root 身份调用本机全部 HTTP 端点） | ★ 高危 |
 | `cron` | 定时任务（`system.cron`） | 中 |
 | `worker` | 后台 Worker（`system.worker`） | 中 |
 
@@ -181,9 +181,22 @@ plugin.onRequest = function (method, ctx) {
 | `host.kv.del(key)` | 删除插件私有 KV | `kv:store` |
 | `host.http.request({ method, url, headers, body, timeout_ms })` | 向外发 HTTP 请求（域名受白名单约束） | `net:http` |
 | `host.db.query(sql, params)` | 参数化 SQL；表名必须含 `plugin_` 前缀 | `db:read` / `db:write` |
+| `host.api.request({ method, path, body })` | **内部 API 桥**：以宿主 root 身份调用本机任意 HTTP 端点（登录注册、用户、渠道、令牌、日志……），返回 `{status, body}`。令牌由宿主每次调用现铸，插件拿不到凭证本身 | `admin:api` |
 | `host.ui.register({ kind, ... })` | **运行时**动态追加 UI 扩展 | `ui:inject` |
 
 > 注意：`host.ui.register` 运行时只允许 `sidebar_item / page / slot / widget` 四种。
+
+`host.api` 的典型用法——理论上插件可以基于它造出一个自己的「子 new-api」：
+
+```js
+// 注册一个新用户（登录注册等一切端点都能调）
+var res = host.api.request({ method: 'POST', path: '/api/user/register',
+  body: { username: 'u1', password: '...', password2: '...' } })
+if (res.status === 200) { /* res.body 是宿主响应原文（JSON 字符串） */ }
+
+// 拉用户列表
+var users = JSON.parse(host.api.request({ method: 'GET', path: '/api/user/?page=1' }).body)
+```
 > `header_item / user_menu_item / settings_section / style` 属于"全局观感"类扩展，
 > 必须写在 `plugin.toml` 清单里，由管理员在安装时过目确认。
 
@@ -203,6 +216,7 @@ plugin.onRequest = function (method, ctx) {
 | `user_menu_item` | 头像菜单 | `title`, `path` | 头像下拉菜单追加一项 |
 | `settings_section` | 系统设置页底部 | `title`, `entry` | 渲染为一个设置卡片区块 |
 | `style` | 全局样式 | `entry`（.css） | 注入 `<style>` 标签，插件停用时自动移除 |
+| `override` | **魔改原版界面** | `target`, `action`（+ `entry`） | 删除/替换/嵌入原版 UI 的任意部分，见下节 |
 
 所有会渲染插件代码的 kind（含 `style`）都要求 `ui:inject` 能力；未声明该能力的插件，其 UI 扩展不会下发到前端。
 
@@ -213,6 +227,35 @@ required_role = 1   # 可见性：0=所有人 1=普通用户 10=管理员 100=�
 order = 10          # 同一位置内的排序权重，越小越靠前
 icon = "gauge"      # lucide 图标名（kebab-case，见 icon.ts 白名单）
 ```
+
+> 🔐 **角色差异化是服务端强制的**：`GET /api/plugin/ui` 按当前用户角色过滤后才下发，`required_role = 10` 的项普通用户的清单里根本不存在——不只是「看不见」。给不同角色声明不同扩展，就能实现「同一个位置，管理员和用户看到不同内容」。
+
+### `override` —— 魔改原版界面
+
+`override` 是第 9 种扩展点，专门用来**修改/删除/替换内核自带的界面**，组合起来几乎可以完全魔改整个 new-api：
+
+| target | action | 效果 |
+| --- | --- | --- |
+| `menu:<路径>` | `hide` | 隐藏侧边栏/菜单里指向该路径的项（如 `menu:/redemption-codes` 藏掉「兑换码」） |
+| `dom:<css 选择器>` | `hide` | 隐藏任意命中的 DOM 元素（SPA 重渲染后自动重新应用） |
+| `dom:<css 选择器>` | `embed` | 在元素内部嵌入插件 iframe |
+| `route:<路径>` | `replace` | 整页替换原版路由页（`replace` 需要 `entry` 指向插件页面） |
+
+```toml
+[[ui_extensions]]
+kind = "override"
+target = "menu:/redemption-codes"   # 删除原版「兑换码」菜单
+action = "hide"
+
+[[ui_extensions]]
+kind = "override"
+target = "route:/playground"        # 操练场整页换成插件自己的页面
+action = "replace"
+entry = "playground.html"
+title = "操练场（魔改版）"
+```
+
+插件停用/删除后所有 override 立即自动恢复原样。完整演示见 [`ui-surgeon`](../rust-backend/data/plugins/ui-surgeon/plugin.toml) 插件。
 
 每种 kind 的完整示例见 [`hello-dashboard/plugin.toml`](../rust-backend/data/plugins/hello-dashboard/plugin.toml)——它把 8 种扩展点全部演示了一遍。
 
@@ -367,17 +410,19 @@ Content-Type: application/json
 
 | 方法与路径 | 鉴权 | 说明 |
 | --- | --- | --- |
-| `GET /api/plugin/ui` | 登录 | 当前用户可见的 UI 扩展清单（前端按 `required_role` 过滤） |
+| `GET /api/plugin/ui` | 登录 | 当前用户可见的 UI 扩展清单（**服务端按 `required_role` 过滤**，前端二次校验） |
 | `GET /api/plugin` | 管理员 | 已加载插件摘要 |
 | `POST /api/plugin/rescan` | 管理员 | 重扫插件目录 |
 | `GET /api/plugin/{id}/assets/{*path}` | 登录 | 插件静态资源（防目录穿越，no-cache） |
 | `POST /api/plugin/{id}/rpc/{method}` | 登录 | 调 `plugin.onRequest`（宿主代发鉴权） |
+| `GET /api/plugin/{id}/rpc/{method}` | 登录 | RPC 的 GET 形态（查询参数整体作为 payload） |
 | `GET /api/plugin/task` | 管理员 | 插件任务页清单 |
 | `GET /api/plugin/task/{key}` | 管理员 | 单插件详情（概览 / 源码 / 版本记录） |
 | `GET /api/plugin/task/{key}/versions` | 管理员 | 版本记录 |
 | `POST /api/plugin/task/{key}/status` | 管理员 | 启用 / 停用（只摘出运行时，不动磁盘文件） |
 | `POST /api/plugin/task/{key}/activate` | 管理员 | 激活指定版本 |
-| `DELETE /api/plugin/task/{key}/versions/{version}` | 管理员 | 停用并移出运行时 |
+| `DELETE /api/plugin/task/{key}` | 管理员 | **全量删除**：摘除运行时 + 清私有 KV + 删插件目录（含全部版本存档），不可逆 |
+| `DELETE /api/plugin/task/{key}/versions/{version}` | 管理员 | 停用并移出运行时（兼容旧前端的温和形态） |
 | `GET / PUT /api/plugin/task/marketplace/sources` | 管理员 | 市场源列表 / 保存 |
 
 ---
@@ -385,7 +430,7 @@ Content-Type: application/json
 ## FAQ
 
 **Q：插件能让后台界面变样吗？**
-可以，用 `style` 扩展注入 CSS。但建议克制：只改插件自己拥有的元素，保持与原版界面的一致性。
+可以，而且有两档力度：轻量用 `style` 扩展注入 CSS 换皮；想**删除、替换、嵌入原版界面**的任意部分（菜单、页面、DOM 元素），用 `override` 扩展——它可以完全魔改整个 new-api，插件停用后一切自动还原。
 
 **Q：`onHook` 里能发网络请求吗？**
 能，前提是声明 `net:http` 能力且目标域名在白名单内。但 Hook 上限 50ms，重的活请放到 `system.worker` 里。

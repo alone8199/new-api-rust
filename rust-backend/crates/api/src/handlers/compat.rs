@@ -522,11 +522,28 @@ pub async fn plugin_task_delete_version(
     State(state): State<Arc<AppState>>,
     Path((key, _version)): Path<(String, String)>,
 ) -> ApiResult<Response> {
-    // 停用即可移出运行时；删目录是文件系统操作，留给管理员手动做
+    // 兼容旧前端：等价于停用。彻底删除请用 DELETE /api/plugin/task/{key}
     if let Some(m) = &state.plugin_manager {
         m.disable(&key);
     }
     Ok(ok(json!({ "pricing_issues": null })))
+}
+
+/// `DELETE /api/plugin/task/{key}`：**全量删除**插件 —— 从运行时摘除、
+/// 清掉私有 KV、删除插件目录（含全部版本存档）。不可逆。
+pub async fn plugin_task_delete(
+    State(state): State<Arc<AppState>>,
+    Path(key): Path<String>,
+) -> ApiResult<Response> {
+    let Some(m) = &state.plugin_manager else {
+        return Err(ApiError(nac_core::error::AppError::not_found("插件系统已关闭")));
+    };
+    if !m.uninstall(&key).await {
+        return Err(ApiError(nac_core::error::AppError::not_found(format!(
+            "插件 {key} 不存在"
+        ))));
+    }
+    Ok(ok(json!({ "deleted": true, "pricing_issues": null })))
 }
 
 /// 市场源的自定义部分存放在 options 表的这个键下（JSON 数组）。

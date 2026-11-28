@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>操练场（魔改版）</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff; --fg: #0f172a; --muted: #64748b;
+        --card: #f8fafc; --border: #e2e8f0; --accent: #6366f1;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #0b1120; --fg: #e2e8f0; --muted: #94a3b8; --card: #131c2f; --border: #1e293b; }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 24px; font: 14px/1.7 -apple-system, "Segoe UI", "PingFang SC", sans-serif; background: var(--bg); color: var(--fg); }
+      .hero { border: 1px solid var(--border); border-radius: 14px; padding: 28px; background:
+        linear-gradient(135deg, rgba(99,102,241,.12), rgba(14,165,233,.08)); }
+      .badge { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px;
+        background: var(--accent); color: #fff; letter-spacing: .5px; }
+      h1 { margin: 12px 0 6px; font-size: 22px; }
+      p.sub { margin: 0 0 18px; color: var(--muted); }
+      .list { display: grid; gap: 10px; }
+      .item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--card);
+        display: flex; gap: 10px; align-items: flex-start; }
+      .item code { font-size: 12.5px; background: rgba(99,102,241,.12); color: var(--accent);
+        border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+      .muted { color: var(--muted); }
+      .pill { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+      .pill button { border: 1px solid var(--border); background: var(--card); color: var(--fg);
+        border-radius: 8px; padding: 7px 14px; font: inherit; cursor: pointer; }
+      .pill button:hover { border-color: var(--accent); }
+      #out { margin-top: 14px; font: 12.5px/1.6 ui-monospace, Menlo, monospace; color: var(--muted);
+        border-top: 1px dashed var(--border); padding-top: 10px; min-height: 20px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <div class="hero">
+      <span class="badge">UI SURGEON · override/route</span>
+      <h1>这个页面是被插件替换的原版「操练场」</h1>
+      <p class="sub">原版路由 <code>/playground</code> 已由插件接管 —— 没改一行内核代码，只声明了一条 override 指令。</p>
+      <div class="list">
+        <div class="item"><code>menu:/redemption-codes</code><span>原版侧边栏的「兑换码」菜单已被本插件隐藏（<b>管理员在插件管理里停用本插件即可立即恢复</b>）。</span></div>
+        <div class="item"><code>route:/playground</code><span>你现在看到的这一整页，就是插件对原版路由的 <b>replace</b>。</span></div>
+        <div class="item"><code>header_item · required_role=10</code><span>顶栏的「魔改控制台」按钮只有管理员可见 —— 普通用户的 UI 清单里根本没有这一项（服务端过滤）。</span></div>
+        <div class="item"><code>host.api</code><span>插件还能以宿主身份调用本机一切 API（登录注册、用户、渠道……），理论上可以造一个「子 new-api」。点下面按钮试试：</span></div>
+      </div>
+      <div class="pill">
+        <button id="ping">GET /api/status</button>
+        <button id="users">GET /api/user/</button>
+      </div>
+      <div id="out">等待调用…</div>
+    </div>
+    <script src="bridge.js"></script>
+    <script>
+      var out = document.getElementById('out')
+      function show(tag, v) {
+        out.textContent = '[' + tag + '] ' + JSON.stringify(v)
+        napi.fit && napi.fit()
+      }
+      document.getElementById('ping').onclick = function () {
+        napi.request('hostPing').then(function (r) { show('host.api /api/status', r) })
+          .catch(function (e) { show('error', String(e)) })
+      }
+      document.getElementById('users').onclick = function () {
+        napi.request('hostUsers').then(function (r) { show('host.api /api/user/', r) })
+          .catch(function (e) { show('error', String(e)) })
+      }
+      napi.onInit(function () { napi.fit && napi.fit() })
+    </script>
+  </body>
+</html>

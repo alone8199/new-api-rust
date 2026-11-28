@@ -61,6 +61,10 @@ pub trait HostBridge: Send + Sync + 'static {
     fn http_request(&self, req: &HttpRequest) -> Result<HttpResponse, String>;
     /// `host.db.query(sql, params)` —— 需 `db:read`；写操作需 `db:write`。
     fn db_query(&self, sql: &str, params: &[String]) -> Result<String, String>;
+    /// `host.api.request({method, path, body})` —— 以宿主 root 身份调用
+    /// 本机 HTTP API（登录注册、用户管理、渠道管理……全部端点）。
+    /// 需 `admin:api` 权限；返回 `{"status":200,"body":"..."}` JSON 文本。
+    fn api_call(&self, method: &str, path: &str, body: &str) -> Result<String, String>;
     /// `host.ui.register(spec)` —— 运行时追加 UI 扩展。
     fn ui_register(&self, spec: &Value) -> Result<(), String>;
 }
@@ -556,6 +560,20 @@ fn install_host(
         })?,
     )?;
 
+    // ---- host.api.request ----
+    // 内部 API 桥：插件理论上可以用它实现一整套自己的「子 new-api」
+    // （登录注册、用户管理、渠道管理都走宿主现成的端点）。
+    let b = bridge.clone();
+    g.set(
+        "__host_api",
+        Function::new(ctx.clone(), move |method: String, path: String, body: String| -> String {
+            match b.api_call(&method, &path, &body) {
+                Ok(v) => v,
+                Err(e) => err_json(&e),
+            }
+        })?,
+    )?;
+
     // ---- host.ui.register ----
     let b = bridge.clone();
     g.set(
@@ -602,6 +620,18 @@ var host = {
   db: {
     query: function (sql, params) {
       return JSON.parse(__host_db(String(sql), JSON.stringify(params || [])));
+    }
+  },
+  api: {
+    // 以宿主身份调用本机 API。body 可为对象 / null；返回 {status, body}，
+    // body 是宿主响应的原文（一般是 JSON 字符串，需要时自行 JSON.parse）。
+    request: function (req) {
+      req = req || {}
+      return JSON.parse(__host_api(
+        String(req.method || 'GET'),
+        String(req.path || '/'),
+        req.body === undefined || req.body === null ? '' : JSON.stringify(req.body)
+      ));
     }
   },
   ui: {

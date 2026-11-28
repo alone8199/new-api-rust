@@ -280,7 +280,7 @@ test.each(['factory', 'override_over_factory'] as const)(
     renderPlugins(true, 'table', source)
     await user.click(screen.getAllByRole('button', { name: 'Open menu' })[0])
     const remove = screen.getByRole('menuitem', {
-      name: 'Delete active custom version',
+      name: 'Delete plugin',
     })
     if (source === 'factory') {
       expect(remove).toHaveAttribute('aria-disabled', 'true')
@@ -289,7 +289,7 @@ test.each(['factory', 'override_over_factory'] as const)(
       await user.click(remove)
       expect(
         await screen.findByRole('alertdialog', {
-          name: 'Delete plugin version?',
+          name: 'Delete plugin?',
         })
       ).toBeVisible()
     }
@@ -351,11 +351,11 @@ test('deleting the active custom version lists what the version taking over cann
 
   await user.click(screen.getAllByRole('button', { name: 'Open menu' })[0])
   await user.click(
-    screen.getByRole('menuitem', { name: 'Delete active custom version' })
+    screen.getByRole('menuitem', { name: 'Delete plugin' })
   )
   await user.click(
     within(
-      await screen.findByRole('alertdialog', { name: 'Delete plugin version?' })
+      await screen.findByRole('alertdialog', { name: 'Delete plugin?' })
     ).getByRole('button', { name: 'Delete' })
   )
 
@@ -363,7 +363,7 @@ test('deleting the active custom version lists what the version taking over cann
     '/api/plugin/task/example/versions/1.0.0',
     expect.any(Object)
   )
-  expect(await screen.findByText('Plugin version deleted')).toBeVisible()
+  expect(await screen.findByText('Plugin deleted')).toBeVisible()
   expect(
     screen.getByText('example-old: The plugin no longer offers this model')
   ).toBeVisible()

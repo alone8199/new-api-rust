@@ -86,7 +86,7 @@ impl Permission {
 
 /// 前端注入点声明。
 ///
-/// 八种 `kind`，覆盖「插件能对界面做什么」的全部入口：
+/// 九种 `kind`，覆盖「插件能对界面做什么」的全部入口：
 ///
 /// | kind | 效果 | 关键字段 |
 /// | --- | --- | --- |
@@ -98,6 +98,7 @@ impl Permission {
 /// | `user_menu_item` | 头像下拉菜单里加一项 | `title` `path` |
 /// | `settings_section` | 系统设置页追加一个区块 | `title` `entry` |
 /// | `style` | 往宿主注入一段 CSS（换皮/微调） | `entry`（`.css`） |
+/// | `override` | 修改/删除/替换**原版**界面 | `target` `action` `entry` |
 ///
 /// `sidebar_item` 与 `page` 常成对出现（菜单指向自己的页面），但不强制：
 /// 也可以只加一个菜单项指向已有页面（比如带查询参数的日志筛选视图）。
@@ -144,6 +145,21 @@ pub struct UiExtension {
     /// 同级排序，小的在前。默认 100，方便内核项排在前面。
     #[serde(default = "default_order")]
     pub order: i32,
+
+    // ---- override 专用 ----
+    /// 魔改目标，按前缀区分三类：
+    /// - `menu:<路径>` —— 侧边栏 / 头像菜单里指向该路径的项；
+    /// - `dom:<css 选择器>` —— 任意 DOM 元素；
+    /// - `route:<路径>` —— 原版路由页（整页替换）。
+    #[serde(default)]
+    pub target: String,
+    /// 对目标做什么：`hide`（删除）/ `replace`（换成插件页）/ `embed`（嵌入插件 iframe）。
+    #[serde(default = "default_action")]
+    pub action: String,
+}
+
+fn default_action() -> String {
+    "hide".into()
 }
 
 fn default_render() -> String {
@@ -165,7 +181,7 @@ fn default_order() -> i32 {
 impl UiExtension {
     /// 所有已知的 `kind`。前端与运行时注册共用同一份清单，
     /// 免得三处各写一遍、加类型时漏改。
-    pub const KINDS: [&'static str; 8] = [
+    pub const KINDS: [&'static str; 9] = [
         "sidebar_item",
         "page",
         "slot",
@@ -174,6 +190,7 @@ impl UiExtension {
         "user_menu_item",
         "settings_section",
         "style",
+        "override",
     ];
 
     /// 运行时 `host.ui.register` 只允许这四类 —— 其余必须写进清单，
@@ -235,6 +252,44 @@ impl UiExtension {
                 }
                 if self.entry.trim().is_empty() {
                     return Err("settings_section 缺少 entry".into());
+                }
+            }
+            "override" => {
+                // 目标语法：menu:<路径> / dom:<选择器> / route:<路径>
+                let target = self.target.trim();
+                let (prefix, rest) = match target.split_once(':') {
+                    Some(p) => p,
+                    None => {
+                        return Err(
+                            "override 的 target 必须以 menu: / dom: / route: 之一开头".into()
+                        )
+                    }
+                };
+                if !matches!(prefix, "menu" | "dom" | "route") {
+                    return Err(format!("override 的 target 前缀 {prefix}: 不认识"));
+                }
+                if rest.trim().is_empty() {
+                    return Err(format!("override 的 target 缺少 {prefix}: 后面的值"));
+                }
+                if prefix == "route" && !rest.starts_with('/') {
+                    return Err("override 的 route: 目标必须以 / 开头".into());
+                }
+                match self.action.as_str() {
+                    "hide" => {}
+                    // replace / embed 要渲染插件资源，必须带 entry
+                    "replace" | "embed" => {
+                        if self.entry.trim().is_empty() {
+                            return Err(format!(
+                                "override 的 {} 动作缺少 entry",
+                                self.action
+                            ));
+                        }
+                    }
+                    other => return Err(format!("override 的 action 不认识: {other}")),
+                }
+                if prefix == "dom" && self.action == "replace" {
+                    // dom: 的整块替换用 embed 语义；replace 留给整页路由
+                    return Err("dom: 目标请用 hide 或 embed，整页替换用 route:".into());
                 }
             }
             "style" => {

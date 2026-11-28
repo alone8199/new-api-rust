@@ -51,11 +51,27 @@ fn asset_url(plugin_id: &str, entry: &str) -> String {
 /// 插件 KV 存储的键前缀。落在 `options` 表里，天然复用设置的持久化与热重载。
 const KV_PREFIX: &str = "plugin_kv.";
 
+/// `host.api` 内部 API 桥的访问配置。
+///
+/// 宿主在启动时注入：base 是本机回环地址，mint 现铸一个 root Access
+/// 令牌（每次调用现铸、短时效，不在进程里留长期凭证）。
+/// 插件线程里拿到的只是这份共享配置的 `Arc`，宿主晚注入也能生效。
+pub struct ApiAccess {
+    /// 本机 API 基址，如 `http://127.0.0.1:3000`。
+    pub base: String,
+    /// 铸造 `Authorization: Bearer <token>` 的凭证。返回 None 表示宿主
+    /// 侧无法铸造（缺 JWT 配置），调用会被拒绝。
+    pub mint: Arc<dyn Fn() -> Option<String> + Send + Sync>,
+}
+
 /// 宿主桥的实现：把插件的 `host.*` 调用接到真实的 Store / HTTP 客户端上。
 struct StoreBridge {
     plugin_id: String,
     store: Store,
     http: reqwest::Client,
+    /// 内部 API 桥配置（宿主启动后注入；启动早期加载的插件也能拿到，
+    /// 因为共享的是 `Arc<RwLock<...>>`）。
+    api: Arc<RwLock<Option<Arc<ApiAccess>>>>,
     /// 权限白名单。不在里面的能力调用一律拒绝 —— 这是**唯一**的越权防线，
     /// 不能指望插件自觉。
     permissions: Vec<PluginPermission>,
@@ -214,6 +230,46 @@ impl HostBridge for StoreBridge {
         })
     }
 
+    fn api_call(&self, method: &str, path: &str, body: &str) -> Result<String, String> {
+        if !self.allowed(PluginPermission::AdminApi) {
+            return Err("缺少 admin:api 权限".into());
+        }
+        let access = self
+            .api
+            .read()
+            .clone()
+            .ok_or_else(|| "宿主未启用内部 API 桥".to_string())?;
+        let token = (access.mint)().ok_or_else(|| "宿主无法铸造内部凭证".to_string())?;
+        let path = path.trim();
+        if !path.starts_with('/') {
+            return Err("path 必须以 / 开头".into());
+        }
+        // 只允许打宿主自己：防 SSRF 的同时保证「内部桥」语义清晰。
+        let url = format!("{}{}", access.base.trim_end_matches('/'), path);
+        let method = method.to_ascii_uppercase();
+        let fut = async {
+            let mut builder = match method.as_str() {
+                "GET" => self.http.get(&url),
+                "POST" => self.http.post(&url),
+                "PUT" => self.http.put(&url),
+                "DELETE" => self.http.delete(&url),
+                "PATCH" => self.http.patch(&url),
+                other => return Err(format!("不支持的 HTTP 方法: {other}")),
+            };
+            builder = builder.bearer_auth(&token);
+            if !body.trim().is_empty() {
+                builder = builder
+                    .header("Content-Type", "application/json")
+                    .body(body.to_string());
+            }
+            let resp = builder.send().await.map_err(|e| format!("内部调用失败: {e}"))?;
+            let status = resp.status().as_u16();
+            let text = resp.text().await.unwrap_or_default();
+            Ok(json!({ "status": status, "body": text }).to_string())
+        };
+        self.handle.block_on(fut)
+    }
+
     fn ui_register(&self, spec: &Value) -> Result<(), String> {
         if !self.allowed(PluginPermission::UiInject) {
             return Err("缺少 ui:inject 权限".into());
@@ -263,6 +319,9 @@ pub struct PluginManager {
     dir: PathBuf,
     store: Store,
     http: reqwest::Client,
+    /// `host.api` 内部 API 桥配置。启动早期为 None，
+    /// 宿主装配完路由后通过 [`Self::set_api_access`] 注入。
+    api: Arc<RwLock<Option<Arc<ApiAccess>>>>,
     started_at: i64,
 }
 
@@ -281,6 +340,7 @@ impl PluginManager {
             dir,
             store,
             http,
+            api: Arc::new(RwLock::new(None)),
             started_at: nac_core::types::now_ts(),
         };
         mgr.rescan();
@@ -335,6 +395,7 @@ impl PluginManager {
                 plugin_id: manifest.id.clone(),
                 store: self.store.clone(),
                 http: self.http.clone(),
+                api: self.api.clone(),
                 permissions: perms,
                 handle: tokio::runtime::Handle::current(),
             });
@@ -399,6 +460,43 @@ impl PluginManager {
             }
         }
         removed
+    }
+
+    /// 注入 `host.api` 内部 API 桥配置（宿主启动时调用一次）。
+    pub fn set_api_access(&self, base: String, mint: Arc<dyn Fn() -> Option<String> + Send + Sync>) {
+        *self.api.write() = Some(Arc::new(ApiAccess { base, mint }));
+    }
+
+    /// **全量删除**插件：从运行时摘除 → 清掉私有 KV → 删除插件目录
+    /// （含全部版本存档）。
+    ///
+    /// 与 [`Self::disable`] 的区别：disable 只是停用，文件还在盘上；
+    /// uninstall 是不可逆的彻底删除，对应管理页的「删除」按钮。
+    pub async fn uninstall(&self, id: &str) -> bool {
+        let existed = self.has(id);
+        if !existed && !self.dir.join(id).is_dir() {
+            // 运行时没有、盘上也没有：没什么可删的
+            return false;
+        }
+        self.disable(id);
+        // 清插件私有 KV（options 表里 `plugin_kv.<id>.*` 一片）
+        let prefix = format!("{KV_PREFIX}{id}.");
+        if let Ok(items) = self.store.options_with_prefix(&prefix).await {
+            for item in items {
+                let _ = self.store.delete_option(&item.key).await;
+            }
+        }
+        // 删除插件目录（含 ui/、plugin.js、历史版本存档）
+        let dir = self.dir.join(id);
+        match std::fs::remove_dir_all(&dir) {
+            Ok(_) => tracing::info!(plugin = %id, dir = %dir.display(), "插件已全量删除"),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => {
+                tracing::warn!(plugin = %id, error = %e, "删除插件目录失败");
+                return false;
+            }
+        }
+        true
     }
 
     /// 全部 UI 扩展（清单声明 + 运行时注册），按 `order` 排序。

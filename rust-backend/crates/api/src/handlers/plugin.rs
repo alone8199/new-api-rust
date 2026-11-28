@@ -32,18 +32,23 @@ pub async fn list(State(state): State<Arc<AppState>>) -> ApiResult<Response> {
 /// `GET /api/plugin/ui`：前端渲染所需的 UI 扩展清单。
 ///
 /// **登录即可访问**，不要求管理员：普通用户也需要看到插件加的菜单项。
-/// 但每项都带 `required_role`，前端据此过滤 —— 服务端不替它筛，
-/// 因为同一份清单要按当前用户角色裁剪，前端已经持有角色信息，
-/// 再走一次服务端过滤只会多一次往返。
+/// 服务端按当前用户角色过滤 `required_role`（admin 专属项不下发给普通
+/// 用户 —— 前端也会再筛一遍，但清单本身就不该把权限外的项泄露出去）。
 pub async fn ui_manifest(
     State(state): State<Arc<AppState>>,
     // 清单里有插件名、路径、页面标题：不该让未登录的人枚举出来
-    _auth: AuthUser,
+    auth: AuthUser,
 ) -> ApiResult<Response> {
+    let role = auth.user.role;
     let Some(m) = &state.plugin_manager else {
         return Ok(ok(json!({ "extensions": Vec::<serde_json::Value>::new() })));
     };
-    Ok(ok(json!({ "extensions": m.ui_extensions() })))
+    let exts: Vec<Value> = m
+        .ui_extensions()
+        .into_iter()
+        .filter(|e| role >= e.get("required_role").and_then(|r| r.as_i64()).unwrap_or(0) as i32)
+        .collect();
+    Ok(ok(json!({ "extensions": exts })))
 }
 
 /// `POST /api/plugin/rescan`：重新扫描插件目录。
@@ -74,20 +79,52 @@ pub async fn rpc(
     auth: AuthUser,
     body: Option<Json<Value>>,
 ) -> ApiResult<Response> {
-    let Some(m) = &state.plugin_manager else {
-        return Err(ApiError(nac_core::error::AppError::not_found("插件系统已关闭")));
-    };
     let payload = body.map(|Json(v)| v).unwrap_or(Value::Null);
     let user = json!({
         "id": auth.id(),
         "username": auth.user.username,
         "role": auth.user.role,
     });
-    // `onRequest` 是同步的、可能阻塞（出站 HTTP），必须让出 tokio worker
+    call_plugin(state, id, method, payload, user).await
+}
+
+/// `GET /api/plugin/{id}/rpc/{method}`：RPC 的 GET 形态。
+///
+/// 查询参数整体作为 payload 传给插件，方便 iframe 页用纯链接跳转
+/// （`<a href="/api/plugin/x/rpc/detail?id=3">`）而不必发 POST。
+pub async fn rpc_get(
+    State(state): State<Arc<AppState>>,
+    Path((id, method)): Path<(String, String)>,
+    auth: AuthUser,
+    axum::extract::Query(params): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> ApiResult<Response> {
+    let payload = if params.is_empty() {
+        Value::Null
+    } else {
+        json!(params)
+    };
+    let user = json!({
+        "id": auth.id(),
+        "username": auth.user.username,
+        "role": auth.user.role,
+    });
+    call_plugin(state, id, method, payload, user).await
+}
+
+/// RPC 公共实现：`onRequest` 是同步的、可能阻塞（出站 HTTP），
+/// 必须让出 tokio worker。
+async fn call_plugin(
+    state: Arc<AppState>,
+    id: String,
+    method: String,
+    payload: Value,
+    user: Value,
+) -> ApiResult<Response> {
+    let Some(m) = &state.plugin_manager else {
+        return Err(ApiError(nac_core::error::AppError::not_found("插件系统已关闭")));
+    };
     let mgr = m.clone();
-    let id2 = id.clone();
-    let method2 = method.clone();
-    let data = tokio::task::spawn_blocking(move || mgr.request(&id2, &method2, payload, user))
+    let data = tokio::task::spawn_blocking(move || mgr.request(&id, &method, payload, user))
         .await
         .map_err(|e| ApiError(nac_core::error::AppError::internal(format!("插件调用失败: {e}"))))?
         .map_err(|e| ApiError(nac_core::error::AppError::internal(e.to_string())))?;

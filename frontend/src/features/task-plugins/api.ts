@@ -188,6 +188,18 @@ export async function deleteTaskPluginVersion(
   return requireSuccess(response.data)
 }
 
+/** 全量删除插件：摘除运行时、清私有 KV、连目录与全部版本存档一起删。 */
+export async function deleteTaskPlugin(
+  key: string,
+  force = false
+) {
+  const response = await api.delete<ApiResponse<TaskPluginPricingNotice>>(
+    `/api/plugin/task/${encodeURIComponent(key)}`,
+    { ...mutationConfig, params: force ? { force: true } : undefined }
+  )
+  return requireSuccess(response.data)
+}
+
 export async function getTaskPluginEnabledOption() {
   const response =
     await api.get<ApiResponse<Array<{ key: string; value: string }>>>(

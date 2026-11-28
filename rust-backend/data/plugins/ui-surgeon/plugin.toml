@@ -1,0 +1,48 @@
+# ui-surgeon —— 界面魔改演示插件
+#
+# 演示 override 类 UI 扩展的三种形态 + 角色差异化显示 + host.api 内部 API 桥：
+# 1. 隐藏原版「兑换码」菜单（menu:/redemption-codes + hide）
+# 2. 整页替换原版「操练场」（route:/playground + replace）
+# 3. 顶栏按钮只有管理员可见（required_role = 10），普通用户看不到
+#
+# JS 入口里的 host.api 演示：以宿主 root 身份调用本机一切端点
+# （登录注册、用户、渠道、令牌……），插件理论上可以借此造一个「子 new-api」。
+
+id          = "ui-surgeon"
+name        = "UI Surgeon"
+version     = "1.0.0"
+api_version = "1"
+author      = "alone8199"
+description = "界面魔改演示：删除原版菜单、整页替换原版页面、管理员专属顶栏项、host.api 内部调用"
+license     = "MIT"
+
+permissions = ["ui:inject", "admin:api"]
+
+entrypoint = "plugin.js"
+
+# ---- 魔改指令 ----
+
+# 原版界面的「删除」：把侧边栏的兑换码入口藏掉
+[[ui_extensions]]
+kind = "override"
+target = "menu:/redemption-codes"
+action = "hide"
+order = 10
+
+# 原版界面的「替换」：操练场整页换成插件自己的页面
+[[ui_extensions]]
+kind = "override"
+target = "route:/playground"
+action = "replace"
+entry = "playground.html"
+title = "操练场（魔改版）"
+order = 20
+
+# 角色差异化：普通用户看不到这个顶栏按钮（服务端直接不下发）
+[[ui_extensions]]
+kind = "header_item"
+title = "魔改控制台"
+entry = "console.html"
+icon = "wand-2"
+required_role = 10
+order = 30

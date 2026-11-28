@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use nac_api::{build_router, AppState};
-use nac_auth::JwtManager;
+use nac_auth::{jwt::TokenKind, JwtManager};
 use nac_billing::engine::BillingConfig;
 use nac_billing::price::PriceTable;
 use nac_billing::BillingEngine;
@@ -77,8 +77,40 @@ async fn main() -> Result<()> {
     //
     // 为什么进程内只留一份 `Arc<dyn PluginHost>`：`nac-relay` 拿的是 trait 对象，
     // 它不该知道底下是「没有插件」还是「十个 JS 插件」。
+    //
+    // JWT 在插件加载前就绪：`host.api` 内部桥需要它现铸 root 令牌。
+    let jwt = JwtManager::new(
+        cfg.security.session_secret.expose(),
+        cfg.security.session_ttl_secs,
+    );
     let plugin_manager: Option<Arc<PluginManager>> = if cfg.plugin.enabled {
         let mgr = Arc::new(PluginManager::load_all(&cfg.plugin.dir, store.clone()));
+        // 内部 API 桥：插件凭 `admin:api` 权限以 root 身份调用本机端点
+        // （登录注册 / 用户管理 / 渠道管理……全部走宿主现成实现）。
+        // 每次调用现铸短时效令牌，进程里不落长期凭证。
+        let jwt_for_plugins = jwt.clone();
+        let store_for_plugins = store.clone();
+        mgr.set_api_access(
+            format!("http://127.0.0.1:{}", cfg.server.port),
+            Arc::new(move || {
+                let jwt = jwt_for_plugins.clone();
+                let store = store_for_plugins.clone();
+                // 插件线程是同步上下文，用临时 runtime 等一次查询
+                std::thread::scope(|s| {
+                    s.spawn(move || {
+                        tokio::runtime::Builder::new_current_thread()
+                            .enable_all()
+                            .build()
+                            .ok()?
+                            .block_on(async {
+                                // root 是 1 号用户；查不到就铸不出来
+                                let user = store.find_user_by_id(1).await.ok().flatten()?;
+                                Some(jwt.issue(user.id, user.role, user.auth_version, TokenKind::Access))
+                            })
+                    }).join().ok().flatten()
+                })
+            }),
+        );
         let n = nac_plugin::PluginHost::plugin_count(mgr.as_ref());
         tracing::info!(count = n, dir = %cfg.plugin.dir, "插件已扫描");
         Some(mgr)
@@ -103,10 +135,7 @@ async fn main() -> Result<()> {
         passthrough_error: cfg.relay.passthrough_error_body,
     });
 
-    let jwt = JwtManager::new(
-        cfg.security.session_secret.expose(),
-        cfg.security.session_ttl_secs,
-    );
+    // jwt 已在插件宿主装配前创建（见上），这里直接复用。
 
     let state = Arc::new(AppState {
         config: Arc::new(cfg.clone()),

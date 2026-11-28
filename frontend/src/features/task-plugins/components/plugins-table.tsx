@@ -39,7 +39,7 @@ import { handleServerError } from '@/lib/handle-server-error'
 import { resolveLocalizedText } from '@/lib/localized-text'
 
 import {
-  deleteTaskPluginVersion,
+  deleteTaskPlugin,
   listMarketplaceSources,
   listTaskPlugins,
   setTaskPluginStatus,
@@ -160,12 +160,12 @@ export function PluginsTable(props: PluginsTableProps) {
     }: {
       plugin: TaskPluginListItem
       force?: boolean
-    }) => deleteTaskPluginVersion(plugin.meta.key, plugin.meta.version, force),
+    }) => deleteTaskPlugin(plugin.meta.key, force),
     onSuccess: (notice) => {
       setDeleteTarget(null)
       setBlockedAction(null)
       setBlockedUsage(null)
-      toastPluginChange(t('Plugin version deleted'), notice?.pricing_issues)
+      toastPluginChange(t('Plugin deleted'), notice?.pricing_issues)
       queryClient.invalidateQueries({ queryKey: ['task-plugins'] })
       queryClient.invalidateQueries({
         queryKey: MODEL_PRICING_ISSUES_QUERY_KEY,
@@ -383,7 +383,7 @@ export function PluginsTable(props: PluginsTableProps) {
                 onClick={() => setDeleteTarget(row.original)}
               >
                 <Trash2 />
-                {t('Delete active custom version')}
+                {t('Delete plugin')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -522,7 +522,7 @@ export function PluginsTable(props: PluginsTableProps) {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null)
         }}
-        title={t('Delete plugin version?')}
+        title={t('Delete plugin?')}
         destructive
         isLoading={deleteMutation.isPending}
         confirmText={t('Delete')}
@@ -532,10 +532,10 @@ export function PluginsTable(props: PluginsTableProps) {
         desc={
           hasFactoryFallback
             ? t(
-                'After deleting it, the built-in plugin of the same name takes over.'
+                'This permanently deletes the plugin, its data and ALL version archives. This cannot be undone.'
               )
             : t(
-                'Channels that use this plugin stop working after it is deleted or turned off.'
+                'This permanently deletes the plugin, its data and ALL version archives. This cannot be undone. Channels that use it stop working.'
               )
         }
       />

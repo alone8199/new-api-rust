@@ -170,11 +170,14 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/plugin", get(plugin::list))
         .route("/api/plugin/rescan", post(plugin::rescan))
         .route("/api/plugin/{id}/assets/{*path}", get(plugin::asset))
-        .route("/api/plugin/{id}/rpc/{method}", post(plugin::rpc))
+        .route(
+            "/api/plugin/{id}/rpc/{method}",
+            post(plugin::rpc).get(plugin::rpc_get),
+        )
         .route("/api/plugin/task", get(compat::plugin_task).post(compat::plugin_task_upload))
         .route(
             "/api/plugin/task/{key}",
-            get(compat::plugin_task_detail),
+            get(compat::plugin_task_detail).delete(compat::plugin_task_delete),
         )
         .route(
             "/api/plugin/task/{key}/versions",

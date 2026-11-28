@@ -17,6 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
+import { useLocation } from '@tanstack/react-router'
+import { useMemo } from 'react'
 
 import { api } from '@/lib/api'
 
@@ -45,6 +47,7 @@ export type PluginKind =
   | 'user_menu_item'
   | 'settings_section'
   | 'style'
+  | 'override'
 
 export interface PluginExtension {
   kind: PluginKind
@@ -67,6 +70,10 @@ export interface PluginExtension {
   /** 相对插件包 `ui/` 的入口路径，后端返回，前端做 key 用。 */
   entry?: string
   when: string | null
+  /** `override` 扩展的魔改目标：`menu:<路径>` / `dom:<选择器>` / `route:<路径>`。 */
+  target?: string
+  /** `override` 扩展的动作：`hide` / `replace` / `embed`。 */
+  action?: string
 }
 
 interface PluginUiResponse {
@@ -102,6 +109,8 @@ export function usePluginExtensions() {
     userMenuItems: byKind(extensions, 'user_menu_item'),
     settingsSections: byKind(extensions, 'settings_section'),
     styles: byKind(extensions, 'style'),
+    /** `override` 扩展：插件对原版界面的魔改指令（隐藏菜单/替换页面/嵌入 DOM）。 */
+    overrides: byKind(extensions, 'override'),
     isLoading: query.isLoading,
   }
 }
@@ -116,4 +125,30 @@ export function findPluginPage(
   path: string
 ): PluginExtension | undefined {
   return pages.find((p) => p.path === path)
+}
+
+/** 解析 `override` 扩展的 target：`menu:<路径>` / `dom:<选择器>` / `route:<路径>`。 */
+export function parseOverrideTarget(target?: string) {
+  if (!target) return null
+  const idx = target.indexOf(':')
+  if (idx <= 0) return null
+  return { prefix: target.slice(0, idx), value: target.slice(idx + 1) }
+}
+
+/**
+ * 找到匹配当前路径的整页替换 override（`route:<path>` 精确或前缀命中）。
+ * 放在 api.ts 而不是组件文件里：fast-refresh 要求组件文件只导出组件。
+ */
+export function useRouteOverride(): PluginExtension | null {
+  const { overrides } = usePluginExtensions()
+  const pathname = useLocation({ select: (l) => l.pathname })
+  return useMemo(() => {
+    for (const o of overrides) {
+      if (o.action !== 'replace') continue
+      const t = parseOverrideTarget(o.target)
+      if (!t || t.prefix !== 'route') continue
+      if (pathname === t.value || pathname.startsWith(`${t.value}/`)) return o
+    }
+    return null
+  }, [overrides, pathname])
 }

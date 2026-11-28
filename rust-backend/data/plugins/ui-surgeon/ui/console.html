@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>魔改控制台</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff; --fg: #0f172a; --muted: #64748b;
+        --card: #f8fafc; --border: #e2e8f0; --accent: #6366f1;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #0b1120; --fg: #e2e8f0; --muted: #94a3b8; --card: #131c2f; --border: #1e293b; }
+      }
+      body { margin: 0; padding: 16px; font: 13px/1.6 -apple-system, "Segoe UI", "PingFang SC", sans-serif; background: var(--bg); color: var(--fg); }
+      .tag { font-size: 11px; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 9px; }
+      h1 { font-size: 15px; margin: 10px 0 12px; }
+      ul { margin: 0; padding-left: 18px; }
+      li { margin-bottom: 6px; font-size: 12.5px; }
+      code { background: rgba(99,102,241,.12); color: var(--accent); border-radius: 5px; padding: 1px 6px; font-size: 12px; }
+      #api { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; font: 12px/1.6 ui-monospace, Menlo, monospace; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <span class="tag">admin only · required_role = 10</span>
+    <h1>这个顶栏按钮，普通用户看不见</h1>
+    <ul>
+      <li>清单带 <code>required_role = 10</code>，服务端按角色过滤后才下发 —— 普通用户的 UI 清单里没有这一项。</li>
+      <li>同理，侧边栏项 / 页面 / 卡片都可以标成 admin 专属，或者给不同角色声明不同的扩展。</li>
+    </ul>
+    <div id="api">host.api 健康检查…</div>
+    <script src="bridge.js"></script>
+    <script>
+      var api = document.getElementById('api')
+      function refresh() {
+        napi.request('hostPing').then(function (r) {
+          api.textContent = 'host.api GET /api/status → ' + r.status + (r.preview ? ' · ' + r.preview : '')
+          napi.fit && napi.fit()
+        }).catch(function (e) {
+          api.textContent = 'host.api 调用失败: ' + e
+        })
+      }
+      napi.onInit(refresh)
+    </script>
+  </body>
+</html>

@@ -2,7 +2,7 @@
 
 原版 [QuantumNous/new-api](https://github.com/QuantumNous/new-api)（Go）的全量 Rust 重写版。**界面与原版像素级一致**，后端 + 前端构建链路全部 Rust 化，并内置 QuickJS 沙箱插件系统。
 
-- 🧩 **插件系统**：8 类 UI 扩展点 + 27 个请求链路 Hook，插件崩溃不影响宿主 → [插件开发指南](docs/plugin-development.md)
+- 🧩 **插件系统**：9 类 UI 扩展点（含界面魔改 `override`）+ 27 个请求链路 Hook + `host.api` 内部 API 桥，插件崩溃不影响宿主 → [插件开发指南](docs/plugin-development.md)
 - ⚡ **更省更快**：内存约为 Go 版的 1/3，启动快约 100 倍（见下表）
 - 📦 **部署简单**：单二进制 + 静态前端产物，单端口承载 API 与界面，零配置即可启动（SQLite）
 
@@ -73,11 +73,12 @@ export NAC_STATIC_DIR=$(pwd)/../frontend/dist
 
 插件 = 一个目录 + `plugin.toml` 清单 + `plugin.js` 入口，放进 `data/plugins/` 即可加载。可以做：
 
-- **界面扩展**（8 种）：侧边栏菜单项、整页应用、仪表盘卡片、顶栏按钮、头像菜单项、设置区块、具名插槽、注入样式；
+- **界面扩展**（9 种）：侧边栏菜单项、整页应用、仪表盘卡片、顶栏按钮、头像菜单项、设置区块、具名插槽、注入样式、**`override` 魔改**（隐藏/替换/嵌入原版任意界面，按角色差异化显示）；
 - **流量切面**（27 个 Hook）：请求改写、模型映射、渠道选择、计费调整、限流风控……
+- **宿主 API 桥**（`host.api`）：插件以宿主身份调用本机全部端点（登录注册、用户、渠道……），理论上可以造一个「子 new-api」；
 - **安全隔离**：QuickJS 沙箱（8MB 内存 / Hook 50ms 超时 / 中毒熔断），插件令牌不出宿主进程。
 
-完整契约、API 参考、消息桥协议与示例代码见 👉 **[插件开发指南](docs/plugin-development.md)**。示例插件在 [`rust-backend/data/plugins/hello-dashboard/`](rust-backend/data/plugins/hello-dashboard/)，把 8 种 UI 扩展点全部演示了一遍，复制即可改造。
+完整契约、API 参考、消息桥协议与示例代码见 👉 **[插件开发指南](docs/plugin-development.md)**。示例插件在 [`rust-backend/data/plugins/hello-dashboard/`](rust-backend/data/plugins/hello-dashboard/)，把基础 UI 扩展点全部演示了一遍；[`ui-surgeon/`](rust-backend/data/plugins/ui-surgeon/plugin.toml) 则演示界面魔改（override）、角色差异化与 `host.api`。
 
 内置市场已收录实用插件（索引经 jsDelivr CDN 分发，国内直连可达）：
 
