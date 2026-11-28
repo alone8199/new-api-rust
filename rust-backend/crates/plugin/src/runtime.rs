@@ -57,6 +57,12 @@ pub trait HostBridge: Send + Sync + 'static {
     fn kv_get(&self, key: &str) -> Option<String>;
     fn kv_set(&self, key: &str, value: &str) -> Result<(), String>;
     fn kv_del(&self, key: &str) -> Result<(), String>;
+    /// `host.kv.list(prefix)` —— 枚举插件私有空间里以 prefix 开头的键。
+    /// 返回的键**不带**插件命名空间前缀，与 get/set/del 的键同一视角。
+    fn kv_keys(&self, prefix: &str) -> Vec<String> {
+        let _ = prefix;
+        Vec::new()
+    }
     /// `host.http.request(req)` —— 出站 HTTP，需 `net:http` 权限。
     fn http_request(&self, req: &HttpRequest) -> Result<HttpResponse, String>;
     /// `host.db.query(sql, params)` —— 需 `db:read`；写操作需 `db:write`。
@@ -528,6 +534,15 @@ fn install_host(
         })?,
     )?;
 
+    // ---- host.kv.list ----
+    let b = bridge.clone();
+    g.set(
+        "__host_kv_keys",
+        Function::new(ctx.clone(), move |prefix: String| -> String {
+            serde_json::to_string(&b.kv_keys(&prefix)).unwrap_or_else(|_| "[]".into())
+        })?,
+    )?;
+
     // ---- host.http.request ----
     // 参数用 JSON 字符串传：QuickJS 逐字段转换一个对象要写十几个包装函数，
     // 而且类型不匹配时的报错信息很难懂。JSON 一步到位，插件侧用
@@ -601,9 +616,50 @@ fn err_json(msg: &str) -> String {
 
 /// `host.*` 的门面。把底层 `__host_*` 包成插件看到的形状。
 ///
-/// 单独一层是为了**以后能改内部实现而不动插件代码**：哪天把 HTTP 换成
-/// 异步或加上重试，只改这里。
+/// 两层设计：
+/// 1. `__apiCall` / `__qs` —— 内部 API 桥的通用调用与查询串构造，
+///    返回 `{status, data, ok}`（`data` 已自动 `JSON.parse`）；
+/// 2. 十四个 `host.<领域>` 命名空间 —— 对齐原版 new-api 的端点面，
+///    每个函数一行契约：干什么、打哪个端点、需要什么权限。
+///
+/// 权限：`admin:api` 是总开关；只申请 `api:*` 细粒度权限的插件，
+/// 只能调用各自命名空间覆盖的端点（宿主按路径前缀在桥内校验）。
 const HOST_FACADE: &str = r#"
+// ---- 内部 API 桥的通用调用层 ----
+// 桥级错误（缺权限、宿主未启用）抛异常；HTTP 状态原样带回，
+// 业务失败（404/403…）不抛 —— 让插件自己决定怎么降级。
+function __apiCall(method, path, body) {
+  var resp = JSON.parse(__host_api(
+    String(method || 'GET'),
+    String(path),
+    body === undefined || body === null ? '' : JSON.stringify(body)
+  ));
+  if (resp && resp.error) throw new Error(resp.error);
+  var data = null;
+  if (resp && typeof resp.body === 'string' && resp.body.length > 0) {
+    try { data = JSON.parse(resp.body); } catch (e) { data = resp.body; }
+  }
+  var status = (resp && resp.status) || 0;
+  // `body` 保留宿主响应原文（旧契约），`data` 是解析后的对象（新契约）。
+  return {
+    status: status,
+    ok: status >= 200 && status < 300,
+    data: data,
+    body: (resp && resp.body) || ''
+  };
+}
+// 把 {page:1,size:10} 之类拼成 ?page=1&size=10；null/undefined 字段跳过。
+function __qs(params) {
+  if (!params) return '';
+  var parts = [];
+  for (var k in params) {
+    var v = params[k];
+    if (v === undefined || v === null) continue;
+    parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
+  }
+  return parts.length ? '?' + parts.join('&') : '';
+}
+
 var host = {
   log: function (level, msg) { __host_log(String(level), String(msg)); },
   config: {
@@ -612,7 +668,9 @@ var host = {
   kv: {
     get: function (key) { return __host_kv_get(String(key)); },
     set: function (key, val) { return __host_kv_set(String(key), String(val)); },
-    del: function (key) { return __host_kv_del(String(key)); }
+    del: function (key) { return __host_kv_del(String(key)); },
+    // 枚举私有空间里以 prefix 开头的键（需要 kv:store 权限）
+    list: function (prefix) { return JSON.parse(__host_kv_keys(String(prefix || ''))); }
   },
   http: {
     request: function (req) { return JSON.parse(__host_http(JSON.stringify(req))); }
@@ -622,18 +680,145 @@ var host = {
       return JSON.parse(__host_db(String(sql), JSON.stringify(params || [])));
     }
   },
+
+  // ---- 系统信息（api:system）----
+  system: {
+    status: function () { return __apiCall('GET', '/api/status'); },
+    notice: function () { return __apiCall('GET', '/api/notice'); },
+    about: function () { return __apiCall('GET', '/api/about'); },
+    setup: function () { return __apiCall('GET', '/api/setup'); },
+    uptime: function () { return __apiCall('GET', '/api/uptime/status'); },
+    pricing: function () { return __apiCall('GET', '/api/pricing'); },
+    rankings: function () { return __apiCall('GET', '/api/rankings'); },
+    errorCodes: function () { return __apiCall('GET', '/api/error_codes'); },
+    oauthProviders: function () { return __apiCall('GET', '/api/oauth/providers'); },
+    sendVerification: function (email) { return __apiCall('POST', '/api/verification', { email: email }); }
+  },
+
+  // ---- 登录注册与自身会话（api:auth）----
+  auth: {
+    login: function (username, password, code) {
+      var body = { username: username, password: password };
+      if (code !== undefined && code !== null) body.code = code;
+      return __apiCall('POST', '/api/user/login', body);
+    },
+    register: function (payload) { return __apiCall('POST', '/api/user/register', payload); },
+    logout: function () { return __apiCall('POST', '/api/user/logout'); },
+    refresh: function () { return __apiCall('POST', '/api/user/auth/refresh'); },
+    self: function () { return __apiCall('GET', '/api/user/self'); },
+    updateSelf: function (patch) { return __apiCall('PUT', '/api/user/self', patch); },
+    changePassword: function (payload) { return __apiCall('PUT', '/api/user/password', payload); },
+    issueAccessToken: function (payload) { return __apiCall('POST', '/api/user/token', payload); }
+  },
+
+  // ---- 用户管理（api:users）----
+  users: {
+    list: function (params) { return __apiCall('GET', '/api/user' + __qs(params)); },
+    update: function (data) { return __apiCall('PUT', '/api/user', data); },
+    remove: function (id) { return __apiCall('DELETE', '/api/user/' + id); },
+    setStatus: function (id, status) { return __apiCall('POST', '/api/user/status', { id: id, status: status }); },
+    adjustQuota: function (id, delta) { return __apiCall('POST', '/api/user/quota', { id: id, delta: delta }); },
+    sessions: function () { return __apiCall('GET', '/api/user/sessions'); },
+    revokeSession: function (sid) { return __apiCall('DELETE', '/api/user/sessions/' + sid); },
+    revokeOtherSessions: function () { return __apiCall('POST', '/api/user/sessions/revoke-others'); },
+    accessTokens: function () { return __apiCall('GET', '/api/user/access_tokens'); }
+  },
+
+  // ---- 充值 / 兑换（api:topup）----
+  topup: {
+    list: function (params) { return __apiCall('GET', '/api/topup' + __qs(params)); },
+    complete: function (data) { return __apiCall('POST', '/api/topup/complete', data); },
+    records: function (params) { return __apiCall('GET', '/api/user/topup/records' + __qs(params)); },
+    info: function () { return __apiCall('GET', '/api/user/topup/info'); },
+    redeem: function (code) { return __apiCall('POST', '/api/user/topup', { key: code }); }
+  },
+
+  // ---- 渠道管理（api:channels）----
+  channels: {
+    list: function (params) { return __apiCall('GET', '/api/channel' + __qs(params)); },
+    create: function (data) { return __apiCall('POST', '/api/channel', data); },
+    update: function (data) { return __apiCall('PUT', '/api/channel', data); },
+    remove: function (id) { return __apiCall('DELETE', '/api/channel/' + id); },
+    setStatus: function (id, status) { return __apiCall('POST', '/api/channel/' + id + '/status', { id: id, status: status }); },
+    test: function (id, model) {
+      var body = model === undefined || model === null ? {} : { model: model };
+      return __apiCall('POST', '/api/channel/' + id + '/test', body);
+    },
+    health: function () { return __apiCall('GET', '/api/channel/health'); },
+    ops: function () { return __apiCall('GET', '/api/channel/ops'); },
+    modelsEnabled: function () { return __apiCall('GET', '/api/channel/models_enabled'); },
+    defaultBaseUrls: function () { return __apiCall('GET', '/api/channel/default_base_urls'); }
+  },
+
+  // ---- 令牌管理（api:tokens）----
+  tokens: {
+    list: function (params) { return __apiCall('GET', '/api/token' + __qs(params)); },
+    create: function (data) { return __apiCall('POST', '/api/token', data); },
+    update: function (data) { return __apiCall('PUT', '/api/token', data); },
+    remove: function (id) { return __apiCall('DELETE', '/api/token/' + id); },
+    batchRemove: function (ids) { return __apiCall('POST', '/api/token/batch', { ids: ids }); }
+  },
+
+  // ---- 日志（api:logs）----
+  logs: {
+    list: function (params) { return __apiCall('GET', '/api/log' + __qs(params)); },
+    stat: function (params) { return __apiCall('GET', '/api/log/stat' + __qs(params)); },
+    detail: function (id) { return __apiCall('GET', '/api/log/' + id); },
+    export: function (params) { return __apiCall('GET', '/api/log/export' + __qs(params)); },
+    self: function (params) { return __apiCall('GET', '/api/log/self' + __qs(params)); },
+    selfStat: function (params) { return __apiCall('GET', '/api/log/self/stat' + __qs(params)); }
+  },
+
+  // ---- 兑换码（api:redemption）----
+  redemption: {
+    list: function (params) { return __apiCall('GET', '/api/redemption' + __qs(params)); },
+    create: function (data) { return __apiCall('POST', '/api/redemption', data); },
+    void: function (ids) { return __apiCall('POST', '/api/redemption/void', { ids: ids }); }
+  },
+
+  // ---- 分组（api:groups）----
+  groups: {
+    all: function () { return __apiCall('GET', '/api/group/all'); },
+    available: function () { return __apiCall('GET', '/api/group'); },
+    upsert: function (data) { return __apiCall('PUT', '/api/group', data); },
+    remove: function (name) { return __apiCall('DELETE', '/api/group/' + name); }
+  },
+
+  // ---- 模型 / 定价（api:models）----
+  models: {
+    list: function () { return __apiCall('GET', '/api/models'); },
+    upsert: function (data) { return __apiCall('PUT', '/api/model', data); },
+    remove: function (name) { return __apiCall('DELETE', '/api/model/' + name); },
+    pricing: function () { return __apiCall('GET', '/api/pricing'); }
+  },
+
+  // ---- 系统设置（api:options）----
+  options: {
+    list: function (params) { return __apiCall('GET', '/api/option' + __qs(params)); },
+    update: function (data) { return __apiCall('PUT', '/api/option', data); }
+  },
+
+  // ---- 用量统计（api:data）----
+  data: {
+    all: function (params) { return __apiCall('GET', '/api/data' + __qs(params)); },
+    self: function (params) { return __apiCall('GET', '/api/data/self' + __qs(params)); }
+  },
+
+  // ---- 插件管理（仅 admin:api 总开关）----
+  plugin: {
+    list: function () { return __apiCall('GET', '/api/plugin'); },
+    rescan: function () { return __apiCall('POST', '/api/plugin/rescan'); }
+  },
+
   api: {
-    // 以宿主身份调用本机 API。body 可为对象 / null；返回 {status, body}，
-    // body 是宿主响应的原文（一般是 JSON 字符串，需要时自行 JSON.parse）。
+    // 通用内部桥调用。总开关（admin:api）插件可打任意端点；
+    // 细粒度权限插件只能打各自命名空间覆盖的路径（宿主校验）。
     request: function (req) {
-      req = req || {}
-      return JSON.parse(__host_api(
-        String(req.method || 'GET'),
-        String(req.path || '/'),
-        req.body === undefined || req.body === null ? '' : JSON.stringify(req.body)
-      ));
+      req = req || {};
+      return __apiCall(req.method || 'GET', req.path || '/', req.body);
     }
   },
+
   ui: {
     register: function (spec) { return __host_ui_register(JSON.stringify(spec)); }
   }

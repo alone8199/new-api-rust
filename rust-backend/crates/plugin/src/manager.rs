@@ -64,6 +64,63 @@ pub struct ApiAccess {
     pub mint: Arc<dyn Fn() -> Option<String> + Send + Sync>,
 }
 
+/// 内部 API 桥的路径 → 细粒度权限映射。
+///
+/// `admin:api` 是总开关（不受本表限制）；只申请 `api:*` 细粒度权限的
+/// 插件只能打各自前缀内的端点，表里没有的路径一律要求总开关。
+///
+/// 前缀按 **最长优先** 匹配：`/api/user/login`（auth）必须先于
+/// `/api/user`（users）判中，否则登录接口会被用户管理权限锁住。
+/// 新增映射时把更长的前缀放在前面。
+pub fn required_api_permission(path: &str) -> Option<PluginPermission> {
+    use PluginPermission::*;
+    const TABLE: &[(&str, PluginPermission)] = &[
+        // ---- auth：登录注册与自身会话（最长前缀优先）----
+        ("/api/user/login", ApiAuth),
+        ("/api/user/register", ApiAuth),
+        ("/api/user/logout", ApiAuth),
+        ("/api/user/auth/refresh", ApiAuth),
+        ("/api/user/self", ApiAuth),
+        ("/api/user/password", ApiAuth),
+        ("/api/user/token", ApiAuth),
+        // ---- topup：充值订单（先于 users 的兜底前缀）----
+        ("/api/user/topup", ApiTopup),
+        ("/api/topup", ApiTopup),
+        // ---- users：其余用户端点 ----
+        ("/api/user", ApiUsers),
+        // ---- 其余领域 ----
+        ("/api/channel", ApiChannels),
+        ("/api/token", ApiTokens),
+        ("/api/log", ApiLogs),
+        ("/api/redemption", ApiRedemption),
+        ("/api/group", ApiGroups),
+        ("/api/model", ApiModels),
+        ("/api/models", ApiModels),
+        ("/api/pricing", ApiModels),
+        ("/api/option", ApiOptions),
+        ("/api/data", ApiData),
+        // ---- system：公开只读信息 ----
+        ("/api/status", ApiSystem),
+        ("/api/notice", ApiSystem),
+        ("/api/about", ApiSystem),
+        ("/api/setup", ApiSystem),
+        ("/api/uptime", ApiSystem),
+        ("/api/home_page_content", ApiSystem),
+        ("/api/ratio_config", ApiSystem),
+        ("/api/rankings", ApiSystem),
+        ("/api/error_codes", ApiSystem),
+        ("/api/verification", ApiSystem),
+        ("/api/oauth", ApiSystem),
+        // ---- 插件管理本身只对总开关开放（元能力）----
+        ("/api/plugin", AdminApi),
+    ];
+    let p = path.split('?').next().unwrap_or(path);
+    TABLE
+        .iter()
+        .find(|(prefix, _)| p == *prefix || (p.len() > prefix.len() && p.starts_with(prefix) && p[prefix.len()..].starts_with('/')))
+        .map(|(_, perm)| *perm)
+}
+
 /// 宿主桥的实现：把插件的 `host.*` 调用接到真实的 Store / HTTP 客户端上。
 struct StoreBridge {
     plugin_id: String,
@@ -137,6 +194,29 @@ impl HostBridge for StoreBridge {
         self.handle
             .block_on(self.store.delete_option(&k))
             .map_err(|e| e.message)
+    }
+
+    fn kv_keys(&self, prefix: &str) -> Vec<String> {
+        if !self.allowed(PluginPermission::KvStore) {
+            return Vec::new();
+        }
+        // 传进来的 prefix 是插件视角的键前缀；扫描时拼上命名空间，
+        // 返回时再剥掉 —— 插件永远只看到自己的键。
+        let full = self.kv_key(prefix);
+        self.handle
+            .block_on(async {
+                self.store
+                    .options_with_prefix(&full)
+                    .await
+                    .unwrap_or_default()
+            })
+            .into_iter()
+            .filter_map(|item| {
+                item.key
+                    .strip_prefix(&format!("{KV_PREFIX}{}.", self.plugin_id))
+                    .map(|s| s.to_string())
+            })
+            .collect()
     }
 
     fn http_request(&self, req: &HttpRequest) -> Result<HttpResponse, String> {
@@ -231,8 +311,18 @@ impl HostBridge for StoreBridge {
     }
 
     fn api_call(&self, method: &str, path: &str, body: &str) -> Result<String, String> {
+        // 权限校验：总开关（admin:api）放行一切；否则按路径前缀要求
+        // 对应的 `api:*` 细粒度权限。两道都过不了就拒绝，绝不放行 ——
+        // 这座桥以 root 身份调用，是整个插件系统里最大的权力来源。
         if !self.allowed(PluginPermission::AdminApi) {
-            return Err("缺少 admin:api 权限".into());
+            let required = required_api_permission(path).unwrap_or(PluginPermission::AdminApi);
+            if !self.allowed(required) {
+                return Err(format!(
+                    "缺少 {} 权限（路径 {}）",
+                    required.as_str(),
+                    path
+                ));
+            }
         }
         let access = self
             .api
@@ -312,10 +402,19 @@ fn is_sensitive_option(key: &str) -> bool {
 
 /// 管理器。
 pub struct PluginManager {
-    /// 已加载实例，`id -> instance`。
+    /// 已加载实例，`id -> instance`。**只含启用中的插件**。
     instances: RwLock<Vec<Arc<PluginInstance>>>,
     /// `hook -> [插件 id]`，按 `order` 排好序。热路径只读这个。
     index: RwLock<HashMap<Hook, Vec<Arc<PluginInstance>>>>,
+    /// 目录里所有清单合法的插件（含已停用）。
+    ///
+    /// 与 `instances` 分开维护的原因：停用要「从运行时摘掉」但**不能从
+    /// 列表里消失** —— 管理页得能看见它、把它再打开。停用的插件不占用
+    /// QuickJS 线程，只留一份清单与目录路径。
+    manifests: RwLock<Vec<(Manifest, PathBuf)>>,
+    /// 已停用的插件 id。内存权威，持久化在 `options` 表的
+    /// `plugin_disabled` 键里（JSON 数组），启动时由宿主注入。
+    disabled: RwLock<std::collections::HashSet<String>>,
     dir: PathBuf,
     store: Store,
     http: reqwest::Client,
@@ -337,6 +436,8 @@ impl PluginManager {
         let mgr = Self {
             instances: RwLock::new(Vec::new()),
             index: RwLock::new(HashMap::new()),
+            manifests: RwLock::new(Vec::new()),
+            disabled: RwLock::new(std::collections::HashSet::new()),
             dir,
             store,
             http,
@@ -351,7 +452,50 @@ impl PluginManager {
         &self.dir
     }
 
+    /// 注入持久化的停用列表（宿主启动时从 `options` 读出后调用）。
+    ///
+    /// 必须在 [`Self::load_all`] 之后、对外提供路由之前调用：
+    /// 它会把已停用的插件从运行时摘掉。
+    pub fn set_disabled_ids(&self, ids: Vec<String>) {
+        *self.disabled.write() = ids.into_iter().collect();
+        self.rescan();
+    }
+
+    /// 当前停用的插件 id（持久化用）。
+    pub fn disabled_ids(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.disabled.read().iter().cloned().collect();
+        v.sort();
+        v
+    }
+
+    /// 启用 / 停用插件。返回 `false` 表示插件不存在。
+    ///
+    /// 停用只摘运行时（不动磁盘），启用则重建实例。两者都走一次
+    /// **增量重建**而不是全量重扫：插件数量少，重扫虽然也就几毫秒，
+    /// 但会打断其它插件正在处理的调用（实例被替换，在途请求落到旧实例）。
+    pub fn set_enabled(&self, id: &str, enabled: bool) -> bool {
+        let exists = self.manifests.read().iter().any(|(m, _)| m.id == id);
+        if !exists {
+            return false;
+        }
+        if enabled {
+            self.disabled.write().remove(id);
+        } else {
+            self.disabled.write().insert(id.to_string());
+            // 立即摘掉运行时实例：停用后不该再有任何 Hook 被调用
+            self.disable(id);
+        }
+        self.rescan();
+        true
+    }
+
+    pub fn is_enabled(&self, id: &str) -> bool {
+        !self.disabled.read().contains(id)
+    }
+
     /// 重新扫描目录。新增的加载、消失的卸载、清单变更的重载。
+    ///
+    /// 停用的插件只记录清单，不创建运行时实例（省一条 QuickJS 线程）。
     pub fn rescan(&self) {
         let entries = match std::fs::read_dir(&self.dir) {
             Ok(e) => e,
@@ -361,7 +505,7 @@ impl PluginManager {
             }
         };
 
-        let mut loaded = Vec::new();
+        let mut discovered: Vec<(Manifest, PathBuf)> = Vec::new();
         for entry in entries.flatten() {
             let path = entry.path();
             if !path.is_dir() {
@@ -378,14 +522,21 @@ impl PluginManager {
                     continue;
                 }
             };
-            let manifest = match Manifest::parse(&text) {
-                Ok(m) => m,
+            match Manifest::parse(&text) {
+                Ok(m) => discovered.push((m, path)),
                 Err(e) => {
                     tracing::warn!(path = %manifest_path.display(), error = %e, "插件清单非法，已跳过");
-                    continue;
                 }
-            };
+            }
+        }
+        discovered.sort_by(|a, b| a.0.id.cmp(&b.0.id));
 
+        let mut loaded = Vec::new();
+        for (manifest, path) in &discovered {
+            if self.disabled.read().contains(&manifest.id) {
+                tracing::info!(plugin = %manifest.id, "插件已停用，跳过加载");
+                continue;
+            }
             let perms: Vec<PluginPermission> = manifest
                 .permissions
                 .iter()
@@ -442,6 +593,7 @@ impl PluginManager {
             }
         }
 
+        *self.manifests.write() = discovered;
         *self.instances.write() = loaded;
         *self.index.write() = index;
     }
@@ -467,6 +619,15 @@ impl PluginManager {
         *self.api.write() = Some(Arc::new(ApiAccess { base, mint }));
     }
 
+    /// 已加载实例的中毒状态：`Some(true/false)` 表示在运行时里，`None` 表示未加载（停用）。
+    fn poison_state(&self, id: &str) -> Option<bool> {
+        self.instances
+            .read()
+            .iter()
+            .find(|i| i.id() == id)
+            .map(|i| i.is_poisoned())
+    }
+
     /// **全量删除**插件：从运行时摘除 → 清掉私有 KV → 删除插件目录
     /// （含全部版本存档）。
     ///
@@ -478,6 +639,7 @@ impl PluginManager {
             // 运行时没有、盘上也没有：没什么可删的
             return false;
         }
+        self.disabled.write().remove(id);
         self.disable(id);
         // 清插件私有 KV（options 表里 `plugin_kv.<id>.*` 一片）
         let prefix = format!("{KV_PREFIX}{id}.");
@@ -495,6 +657,18 @@ impl PluginManager {
                 tracing::warn!(plugin = %id, error = %e, "删除插件目录失败");
                 return false;
             }
+        }
+        // 清单缓存也要同步：删完立刻从列表消失，而不是等下一次重扫
+        self.manifests.write().retain(|(m, _)| m.id != id);
+        let ids: std::collections::HashSet<String> = self
+            .instances
+            .read()
+            .iter()
+            .map(|i| i.id().to_string())
+            .collect();
+        let mut idx = self.index.write();
+        for v in idx.values_mut() {
+            v.retain(|i| ids.contains(i.id()));
         }
         true
     }
@@ -560,12 +734,12 @@ impl PluginManager {
     /// 运行状态），没有的给中性默认值（`models: null`、`channel_count: 0`），
     /// 让页面正常渲染而不是整页落进错误边界。
     pub fn task_descriptors(&self) -> Vec<Value> {
-        self.instances
+        self.manifests
             .read()
             .iter()
-            .map(|i| {
-                let m = &i.manifest;
-                let poisoned = i.is_poisoned();
+            .map(|(m, _)| {
+                let enabled = self.is_enabled(&m.id);
+                let poisoned = self.poison_state(&m.id).unwrap_or(false);
                 json!({
                     // parts：前端按 task / channel(transform) / request processing
                     // 分页签展示。QuickJS 插件统一归入「Task」页签，
@@ -593,13 +767,20 @@ impl PluginManager {
                         "fetchMode": "local",
                     },
                     "source": "override",
-                    "enabled": !poisoned,
-                    "active": true,
-                    // 清单里没有内容哈希，用版本号当占位：同版本视为未变更
+                    // 停用的插件仍要在列表里出现，只是开关为关、状态为 disabled；
+                    // 之前直接从运行时列表派生，一停用就「消失」了。
+                    "enabled": enabled && !poisoned,
+                    "active": enabled,
                     "source_hash": format!("v{}", m.version),
                     "has_icon": false,
                     "remark": m.description,
-                    "runtime_status": if poisoned { "compile_failed" } else { "registered" },
+                    "runtime_status": if !enabled {
+                        "disabled"
+                    } else if poisoned {
+                        "compile_failed"
+                    } else {
+                        "registered"
+                    },
                     "runtime_error": Value::Null,
                     "channel_count": 0,
                     "in_flight_count": 0,
@@ -610,8 +791,9 @@ impl PluginManager {
 
     /// 单个插件的一条版本记录（`GET /api/plugin/task/{key}/versions`）。
     pub fn task_version(&self, id: &str) -> Option<Value> {
-        self.instances.read().iter().find(|i| i.id() == id).map(|i| {
-            let m = &i.manifest;
+        self.manifests.read().iter().find(|(m, _)| m.id == id).map(|(m, _)| {
+            let enabled = self.is_enabled(&m.id);
+            let poisoned = self.poison_state(&m.id).unwrap_or(false);
             json!({
                 "id": 1,
                 "key": m.id,
@@ -619,8 +801,8 @@ impl PluginManager {
                 "version": m.version,
                 "source": "override",
                 "source_hash": format!("v{}", m.version),
-                "enabled": !i.is_poisoned(),
-                "active": true,
+                "enabled": enabled && !poisoned,
+                "active": enabled,
                 "created_at": 0,
                 "remark": m.description,
             })
@@ -633,12 +815,16 @@ impl PluginManager {
     /// 里携带的插件源码文本。QuickJS 插件只有一个版本：`version`
     /// 参数被忽略，激活/对比逻辑退化为对同一版本的展示。
     pub fn task_detail(&self, id: &str) -> Option<Value> {
-        let inst = self.instances.read().iter().find(|i| i.id() == id).cloned()?;
-        let m = &inst.manifest;
-        let poisoned = inst.is_poisoned();
+        let (m, dir) = self
+            .manifests
+            .read()
+            .iter()
+            .find(|(m, _)| m.id == id)
+            .cloned()?;
+        let enabled = self.is_enabled(&m.id);
+        let poisoned = self.poison_state(&m.id).unwrap_or(false);
         // 源码直接读磁盘上的入口文件；读不到给空串而不是让详情页崩溃
-        let source = std::fs::read_to_string(inst.dir.join(&m.entrypoint))
-            .unwrap_or_default();
+        let source = std::fs::read_to_string(dir.join(&m.entrypoint)).unwrap_or_default();
         Some(json!({
             "task": true,
             "provider": false,
@@ -668,7 +854,7 @@ impl PluginManager {
             "has_icon": false,
             "remark": m.description,
             "transform_hooks": if m.hooks.is_empty() { Value::Null } else { json!(m.hooks) },
-            "enabled": !poisoned,
+            "enabled": enabled && !poisoned,
         }))
     }
 
@@ -680,6 +866,12 @@ impl PluginManager {
         payload: Value,
         user: Value,
     ) -> Result<Value, PluginError> {
+        if !self.is_enabled(id) {
+            return Err(PluginError::Runtime {
+                plugin: id.to_string(),
+                message: "插件已停用".into(),
+            });
+        }
         let inst = self.instances.read().iter().find(|i| i.id() == id).cloned();
         let Some(inst) = inst else {
             return Err(PluginError::NotFound {
@@ -697,11 +889,16 @@ impl PluginManager {
     }
 
     /// 已加载插件的摘要，供「插件」页展示。
-    pub fn summaries(&self) -> Vec<Value> {        self.instances
+    ///
+    /// 以**清单**为基准（而不是运行时实例）：停用的插件也要在列表里，
+    /// 只是 `enabled = false`。否则「停用」在管理页看起来就是「被删了」。
+    pub fn summaries(&self) -> Vec<Value> {
+        self.manifests
             .read()
             .iter()
-            .map(|i| {
-                let m = &i.manifest;
+            .map(|(m, _)| {
+                let enabled = self.is_enabled(&m.id);
+                let poisoned = self.poison_state(&m.id).unwrap_or(false);
                 json!({
                     "id": m.id,
                     "name": m.name,
@@ -712,7 +909,8 @@ impl PluginManager {
                     "permissions": m.permissions,
                     "hooks": m.hooks,
                     "ui_extensions": m.ui_extensions.len(),
-                    "poisoned": i.is_poisoned(),
+                    "enabled": enabled,
+                    "poisoned": poisoned,
                     "dangerous": m
                         .permissions
                         .iter()
@@ -724,16 +922,19 @@ impl PluginManager {
     }
 
     /// 单个插件的 UI 资源根目录（用于静态文件服务）。
+    ///
+    /// 按清单查找而不是按实例：停用的插件详情页仍要能显示图标。
     pub fn asset_dir(&self, id: &str) -> Option<PathBuf> {
-        self.instances
+        self.manifests
             .read()
             .iter()
-            .find(|i| i.id() == id)
-            .map(|i| i.dir.join("ui"))
+            .find(|(m, _)| m.id == id)
+            .map(|(_, dir)| dir.join("ui"))
     }
 
+    /// 插件是否存在于磁盘（无论启用与否）。
     pub fn has(&self, id: &str) -> bool {
-        self.instances.read().iter().any(|i| i.id() == id)
+        self.manifests.read().iter().any(|(m, _)| m.id == id)
     }
 
     pub fn started_at(&self) -> i64 {
@@ -805,6 +1006,7 @@ impl PluginHost for PluginManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::manifest::Permission as P;
 
     #[test]
     fn write_sql_detection() {
@@ -821,5 +1023,210 @@ mod tests {
         assert!(is_sensitive_option("oauth_client_secret"));
         assert!(!is_sensitive_option("site_name"));
         assert!(!is_sensitive_option("quota_per_unit"));
+    }
+
+    #[test]
+    fn auth_prefixes_win_over_users_catch_all() {
+        // 登录/注册/自身会话属于 api:auth，不能被 /api/user 的兜底前缀抢走
+        assert_eq!(required_api_permission("/api/user/login"), Some(P::ApiAuth));
+        assert_eq!(required_api_permission("/api/user/register"), Some(P::ApiAuth));
+        assert_eq!(required_api_permission("/api/user/logout"), Some(P::ApiAuth));
+        assert_eq!(required_api_permission("/api/user/auth/refresh"), Some(P::ApiAuth));
+        assert_eq!(required_api_permission("/api/user/self"), Some(P::ApiAuth));
+        assert_eq!(required_api_permission("/api/user/self/groups"), Some(P::ApiAuth));
+        assert_eq!(required_api_permission("/api/user/password"), Some(P::ApiAuth));
+    }
+
+    #[test]
+    fn topup_prefixes_win_over_users_catch_all() {
+        assert_eq!(required_api_permission("/api/user/topup"), Some(P::ApiTopup));
+        assert_eq!(required_api_permission("/api/user/topup/records"), Some(P::ApiTopup));
+        assert_eq!(required_api_permission("/api/topup"), Some(P::ApiTopup));
+        assert_eq!(required_api_permission("/api/topup/complete"), Some(P::ApiTopup));
+    }
+
+    #[test]
+    fn domain_prefixes_map_to_scoped_permissions() {
+        assert_eq!(required_api_permission("/api/user"), Some(P::ApiUsers));
+        assert_eq!(required_api_permission("/api/user/42"), Some(P::ApiUsers));
+        assert_eq!(required_api_permission("/api/channel"), Some(P::ApiChannels));
+        assert_eq!(required_api_permission("/api/channel/7/test"), Some(P::ApiChannels));
+        assert_eq!(required_api_permission("/api/token"), Some(P::ApiTokens));
+        assert_eq!(required_api_permission("/api/token/batch"), Some(P::ApiTokens));
+        assert_eq!(required_api_permission("/api/log"), Some(P::ApiLogs));
+        assert_eq!(required_api_permission("/api/log/self/stat"), Some(P::ApiLogs));
+        assert_eq!(required_api_permission("/api/redemption/void"), Some(P::ApiRedemption));
+        assert_eq!(required_api_permission("/api/group/all"), Some(P::ApiGroups));
+        assert_eq!(required_api_permission("/api/model"), Some(P::ApiModels));
+        assert_eq!(required_api_permission("/api/models"), Some(P::ApiModels));
+        assert_eq!(required_api_permission("/api/pricing"), Some(P::ApiModels));
+        assert_eq!(required_api_permission("/api/option"), Some(P::ApiOptions));
+        assert_eq!(required_api_permission("/api/data"), Some(P::ApiData));
+        assert_eq!(required_api_permission("/api/data/self"), Some(P::ApiData));
+    }
+
+    #[test]
+    fn public_endpoints_map_to_system() {
+        assert_eq!(required_api_permission("/api/status"), Some(P::ApiSystem));
+        assert_eq!(required_api_permission("/api/notice"), Some(P::ApiSystem));
+        assert_eq!(required_api_permission("/api/about"), Some(P::ApiSystem));
+        assert_eq!(required_api_permission("/api/setup"), Some(P::ApiSystem));
+        assert_eq!(required_api_permission("/api/uptime/status"), Some(P::ApiSystem));
+        assert_eq!(required_api_permission("/api/rankings"), Some(P::ApiSystem));
+        assert_eq!(required_api_permission("/api/oauth/github"), Some(P::ApiSystem));
+    }
+
+    #[test]
+    fn plugin_management_requires_umbrella() {
+        // 插件管理是元能力：映射表指回总开关
+        assert_eq!(required_api_permission("/api/plugin"), Some(P::AdminApi));
+        assert_eq!(required_api_permission("/api/plugin/rescan"), Some(P::AdminApi));
+        assert_eq!(required_api_permission("/api/plugin/x/rpc/y"), Some(P::AdminApi));
+    }
+
+    #[test]
+    fn unknown_paths_have_no_scoped_permission() {
+        // 表里没有的路径返回 None → api_call 要求总开关，默认拒绝
+        assert_eq!(required_api_permission("/api/unknown"), None);
+        assert_eq!(required_api_permission("/v1/chat/completions"), None);
+        assert_eq!(required_api_permission("/"), None);
+    }
+
+    #[test]
+    fn query_strings_are_ignored_in_matching() {
+        assert_eq!(required_api_permission("/api/log?page=2&kw=x"), Some(P::ApiLogs));
+        assert_eq!(required_api_permission("/api/user?foo=bar"), Some(P::ApiUsers));
+    }
+
+    #[test]
+    fn exact_match_does_not_swallow_sibling_paths() {
+        // /api/group 与 /api/groups 风格的边界：前缀匹配必须要求后续是 / 或整段相等
+        assert_eq!(required_api_permission("/api/modelx"), None);
+        assert_eq!(required_api_permission("/api/logged_in"), None);
+    }
+
+    // ---- 启停语义：停用 != 删除 ----
+
+    fn write_plugin_dir(root: &std::path::Path, id: &str) {
+        let dir = root.join(id);
+        std::fs::create_dir_all(dir.join("ui")).unwrap();
+        std::fs::write(
+            dir.join("plugin.toml"),
+            format!(
+                "id = \"{id}\"\n\
+                 name = \"{id}\"\n\
+                 version = \"1.0.0\"\n\
+                 api_version = \"1\"\n\
+                 permissions = [\"ui:inject\"]\n\
+                 hooks = [\"request.ingress\"]\n\
+                 entrypoint = \"plugin.js\"\n\
+                 [[ui_extensions]]\n\
+                 kind = \"sidebar_item\"\n\
+                 title = \"{id}\"\n\
+                 path = \"/p/{id}\"\n"
+            ),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("plugin.js"),
+            "plugin = { onHook: function () { return null }, onRequest: function () { return { ok: 1 } } }",
+        )
+        .unwrap();
+        std::fs::write(dir.join("ui").join("index.html"), "<html></html>").unwrap();
+    }
+
+    #[tokio::test]
+    async fn disabled_plugin_stays_listed_but_goes_offline() {
+        let root = std::env::temp_dir().join(format!("nac-mgr-disable-{}", std::process::id()));
+        write_plugin_dir(&root, "alpha");
+        write_plugin_dir(&root, "beta");
+        let store = nac_storage::Store::in_memory().await.unwrap();
+        let mgr = PluginManager::load_all(&root, store);
+        assert_eq!(mgr.plugin_count(), 2);
+        assert!(mgr.ui_extensions().iter().any(|v| v["plugin_id"] == "beta"));
+
+        // 停用 beta
+        assert!(mgr.set_enabled("beta", false));
+
+        // 1) 列表仍在，但标记为停用（这正是之前的 bug：直接消失）
+        let list = mgr.summaries();
+        let beta = list
+            .iter()
+            .find(|v| v["id"] == "beta")
+            .expect("停用后插件必须仍在列表里");
+        assert_eq!(beta["enabled"], false);
+        assert!(mgr.has("beta"), "停用不代表不存在");
+
+        // 2) 任务插件页同样可见，状态为 disabled
+        let desc = mgr
+            .task_descriptors()
+            .into_iter()
+            .find(|v| v["meta"]["key"] == "beta")
+            .expect("任务插件列表应包含停用项");
+        assert_eq!(desc["enabled"], false);
+        assert_eq!(desc["runtime_status"], "disabled");
+
+        // 3) 运行时下线：UI 扩展不再下发、Hook 不再命中、RPC 直接拒绝
+        assert!(!mgr.ui_extensions().iter().any(|v| v["plugin_id"] == "beta"));
+        assert!(!mgr.has_hook(Hook::RequestIngress) || mgr.plugin_count() == 1);
+        let err = mgr
+            .request("beta", "anything", json!({}), json!({}))
+            .unwrap_err();
+        assert!(err.to_string().contains("停用"), "应明确报「已停用」: {err}");
+
+        // 4) 重新启用后恢复
+        assert!(mgr.set_enabled("beta", true));
+        let beta = mgr
+            .summaries()
+            .into_iter()
+            .find(|v| v["id"] == "beta")
+            .unwrap();
+        assert_eq!(beta["enabled"], true);
+        assert!(mgr.request("beta", "anything", json!({}), json!({})).is_ok());
+
+        // 5) 不存在的插件不能被「启用」
+        assert!(!mgr.set_enabled("nope", true));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn disabled_ids_roundtrip_for_persistence() {
+        let root = std::env::temp_dir().join(format!("nac-mgr-persist-{}", std::process::id()));
+        write_plugin_dir(&root, "alpha");
+        write_plugin_dir(&root, "beta");
+        let store = nac_storage::Store::in_memory().await.unwrap();
+        let mgr = PluginManager::load_all(&root, store.clone());
+        mgr.set_enabled("beta", false);
+        assert_eq!(mgr.disabled_ids(), vec!["beta".to_string()]);
+
+        // 模拟重启：新建管理器后注入同一份停用列表
+        let restarted = PluginManager::load_all(&root, store);
+        assert_eq!(restarted.plugin_count(), 2, "重启后默认全启用");
+        restarted.set_disabled_ids(mgr.disabled_ids());
+        assert_eq!(restarted.plugin_count(), 1, "停用的插件不占运行时");
+        let beta = restarted
+            .summaries()
+            .into_iter()
+            .find(|v| v["id"] == "beta")
+            .unwrap();
+        assert_eq!(beta["enabled"], false, "重启后停用状态必须保持");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn uninstall_removes_plugin_entirely() {
+        let root = std::env::temp_dir().join(format!("nac-mgr-uninstall-{}", std::process::id()));
+        write_plugin_dir(&root, "alpha");
+        let store = nac_storage::Store::in_memory().await.unwrap();
+        let mgr = PluginManager::load_all(&root, store);
+        assert!(mgr.has("alpha"));
+        assert!(mgr.uninstall("alpha").await);
+        assert!(!mgr.has("alpha"), "删除后不应再出现在列表里");
+        assert!(!root.join("alpha").exists(), "目录应被真正删除");
+        assert!(mgr.summaries().is_empty());
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

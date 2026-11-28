@@ -31,8 +31,32 @@ pub enum Permission {
     MetricsWrite,
     /// 注入前端 UI。
     UiInject,
-    /// 注册管理 API。
+    /// `host.api` 总开关：可调用任意内部端点（含插件管理本身）。
     AdminApi,
+    /// 登录 / 注册 / 自身会话（`/api/user/login`、`/register`、`self` 等）。
+    ApiAuth,
+    /// 用户与账号管理（`/api/user` 其余端点）。
+    ApiUsers,
+    /// 充值订单（`/api/topup*`、`/api/user/topup*`）。
+    ApiTopup,
+    /// 渠道管理（`/api/channel*`）。
+    ApiChannels,
+    /// 令牌管理（`/api/token*`）。
+    ApiTokens,
+    /// 日志查询（`/api/log*`）。
+    ApiLogs,
+    /// 兑换码（`/api/redemption*`）。
+    ApiRedemption,
+    /// 分组（`/api/group*`）。
+    ApiGroups,
+    /// 模型与定价（`/api/model*`、`/api/pricing`）。
+    ApiModels,
+    /// 系统设置（`/api/option*`）。
+    ApiOptions,
+    /// 用量统计（`/api/data*`）。
+    ApiData,
+    /// 公开站点信息（`/api/status`、`/api/notice`、`/api/about` 等）。
+    ApiSystem,
     /// 注册定时任务。
     Cron,
     /// 启动后台 Worker。
@@ -52,6 +76,18 @@ impl Permission {
             MetricsWrite => "metrics:write",
             UiInject => "ui:inject",
             AdminApi => "admin:api",
+            ApiAuth => "api:auth",
+            ApiUsers => "api:users",
+            ApiTopup => "api:topup",
+            ApiChannels => "api:channels",
+            ApiTokens => "api:tokens",
+            ApiLogs => "api:logs",
+            ApiRedemption => "api:redemption",
+            ApiGroups => "api:groups",
+            ApiModels => "api:models",
+            ApiOptions => "api:options",
+            ApiData => "api:data",
+            ApiSystem => "api:system",
             Cron => "cron",
             Worker => "worker",
         }
@@ -69,6 +105,18 @@ impl Permission {
             "metrics:write" => MetricsWrite,
             "ui:inject" => UiInject,
             "admin:api" => AdminApi,
+            "api:auth" => ApiAuth,
+            "api:users" => ApiUsers,
+            "api:topup" => ApiTopup,
+            "api:channels" => ApiChannels,
+            "api:tokens" => ApiTokens,
+            "api:logs" => ApiLogs,
+            "api:redemption" => ApiRedemption,
+            "api:groups" => ApiGroups,
+            "api:models" => ApiModels,
+            "api:options" => ApiOptions,
+            "api:data" => ApiData,
+            "api:system" => ApiSystem,
             "cron" => Cron,
             "worker" => Worker,
             _ => return None,
@@ -76,11 +124,18 @@ impl Permission {
     }
 
     /// 高危能力：安装时必须二次确认。
+    ///
+    /// 全部 `api:*` 细粒度权限都算高危：内部桥以宿主 root 身份铸造凭证，
+    /// 拿到任何一个命名空间都等于拿到了该领域的管理员权限。
+    /// 唯一例外是 `api:system` —— 它只覆盖公开只读端点。
     pub fn is_dangerous(self) -> bool {
-        matches!(
-            self,
-            Permission::DbWrite | Permission::SecretsRead | Permission::AdminApi
-        )
+        use Permission::*;
+        match self {
+            DbWrite | SecretsRead | AdminApi => true,
+            ApiAuth | ApiUsers | ApiTopup | ApiChannels | ApiTokens | ApiLogs
+            | ApiRedemption | ApiGroups | ApiModels | ApiOptions | ApiData => true,
+            _ => false,
+        }
     }
 }
 
