@@ -1,0 +1,74 @@
+# 内容护栏（Content Guard）：请求体敏感词脱敏 + 命中审计 + 关键词管理
+#
+# 它做的事：每一条进网关的 chat 请求，都会在转发上游之前扫描 messages 文本，
+# 命中关键词的片段被替换成脱敏字符（默认 ███），并留下命中统计。
+# 管理员在侧边栏「内容护栏」页维护关键词库、查看命中明细。
+#
+# 设计取舍：
+#   - 采用 body_rewrite 阶段的 replace 契约（宿主在转发前真正应用改写），不依赖 reject；
+#   - 关键词与命中统计全部走插件私有 KV（kv:store），不需要 db 权限；
+#   - 关键词列表带版本号内存缓存，避免每个请求反复反序列化；命中统计内存累积、
+#     只有真的发生命中才落 KV，未命中的请求零写放大。
+
+id          = "content-guard"
+name        = "内容护栏"
+version     = "1.0.0"
+api_version = "1"
+author      = "alone8199"
+description = "请求体敏感词自动脱敏：命中关键词的文本在转发上游前被替换为 ███，支持关键词管理、命中审计与统计"
+license     = "MIT"
+
+permissions = ["ui:inject", "kv:store", "log:write"]
+
+hooks = ["request.body_rewrite"]
+
+entrypoint = "plugin.js"
+
+# ---------------------------------------------------------------- 侧边栏菜单
+[[ui_extensions]]
+kind = "sidebar_item"
+group = "plugin"
+title = "内容护栏"
+icon = "shield-check"
+path = "/p/content-guard"
+required_role = 10          # 管理员
+order = 10
+
+# ---------------------------------------------------------------- 管理页
+[[ui_extensions]]
+kind = "page"
+path = "/p/content-guard"
+entry = "index.html"
+render = "iframe"
+title = "内容护栏"
+icon = "shield-check"
+order = 10
+
+# ---------------------------------------------------------------- 仪表盘卡片
+# 概览页顶部显示「今日命中」数字，点击可跳管理页。
+[[ui_extensions]]
+kind = "widget"
+slot = "dashboard.overview.top"
+entry = "widget.html"
+render = "iframe"
+required_role = 10
+order = 15
+
+# ---------------------------------------------------------------- 顶栏按钮
+# 有 entry 则弹出面板：管理员在任何页面都能瞄一眼命中情况。
+[[ui_extensions]]
+kind = "header_item"
+title = "内容护栏"
+icon = "shield-check"
+entry = "header.html"
+required_role = 10
+order = 35
+
+# ---------------------------------------------------------------- 设置区块
+# 「系统设置」页底部的开关与替换字符配置。
+[[ui_extensions]]
+kind = "settings_section"
+title = "内容护栏"
+entry = "settings.html"
+required_role = 100
+order = 20

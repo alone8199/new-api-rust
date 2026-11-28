@@ -79,6 +79,12 @@ export NAC_STATIC_DIR=$(pwd)/../frontend/dist
 
 完整契约、API 参考、消息桥协议与示例代码见 👉 **[插件开发指南](docs/plugin-development.md)**。示例插件在 [`rust-backend/data/plugins/hello-dashboard/`](rust-backend/data/plugins/hello-dashboard/)，把 8 种 UI 扩展点全部演示了一遍，复制即可改造。
 
+内置市场已收录实用插件（索引经 jsDelivr CDN 分发，国内直连可达）：
+
+| 插件 | 说明 |
+| --- | --- |
+| **内容护栏** (`content-guard`) | 转发上游前自动脱敏对话中的敏感词（替换为 ███），带关键词管理页、命中审计与统计看板。源码：[new-api-plugins-market](https://github.com/alone8199/new-api-plugins-market) |
+
 ## 测试
 
 ```bash

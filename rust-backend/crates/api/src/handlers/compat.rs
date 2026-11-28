@@ -532,21 +532,17 @@ pub async fn plugin_task_delete_version(
 /// 市场源的自定义部分存放在 options 表的这个键下（JSON 数组）。
 const MARKETPLACE_SOURCES_OPTION: &str = "plugin_marketplace_sources";
 
-/// 内置官方 / 社区索引。前端 `marketplaceSourceKind` 正是按这几个 URL
-/// 分组的：前两个归「官方」、第三个归「社区」，其余是第三方。
+/// 内置市场索引。主源走 jsDelivr CDN（企业级代理，国内直连可达），
+/// 备用源为 GitHub 原始地址（海外环境使用）。
 /// 内置源始终存在，用户删不掉（保存时会被过滤出来还原）。
-const BUILTIN_MARKETPLACE_SOURCES: [(&str, &str); 3] = [
+const BUILTIN_MARKETPLACE_SOURCES: [(&str, &str); 2] = [
     (
-        "New API Official",
-        "https://www.newapi.ai/api/v1/plugins/index.json",
+        "ALONE 市场主源（jsDelivr）",
+        "https://cdn.jsdelivr.net/gh/alone8199/new-api-plugins-market@main/index.json",
     ),
     (
-        "New API Official (GitHub)",
-        "https://raw.githubusercontent.com/QuantumNous/new-api-plugins/main/index.json",
-    ),
-    (
-        "Community",
-        "https://www.newapi.ai/api/v1/community/index.json",
+        "ALONE 市场备用（GitHub）",
+        "https://raw.githubusercontent.com/alone8199/new-api-plugins-market/main/index.json",
     ),
 ];
 

@@ -340,11 +340,12 @@ cargo test -p nac-plugin                   # 清单校验 / 环检测 / Hook 解
 
 ## 发布与市场源
 
-后台「插件市场」页内置三个官方索引源，管理员可以添加自己的源（存于 options 表，内置源不可删除）：
+后台「插件市场」页内置两个索引源（主源走 **jsDelivr CDN**，国内直连可达；备用为 GitHub 原始地址），管理员可以添加自己的源（存 options 表，内置源不可删除）：
 
-- `https://www.newapi.ai/api/v1/plugins/index.json`（官方）
-- `https://raw.githubusercontent.com/QuantumNous/new-api-plugins/main/index.json`（官方 GitHub 镜像）
-- `https://www.newapi.ai/api/v1/community/index.json`（社区）
+- `https://cdn.jsdelivr.net/gh/alone8199/new-api-plugins-market@main/index.json`（主源，jsDelivr 分发）
+- `https://raw.githubusercontent.com/alone8199/new-api-plugins-market/main/index.json`（备用，GitHub 原始地址）
+
+市场仓库地址：https://github.com/alone8199/new-api-plugins-market ，收录规范见其 README。
 
 管理接口：
 
@@ -352,10 +353,10 @@ cargo test -p nac-plugin                   # 清单校验 / 环检测 / Hook 解
 # 查看市场源（内置 + 自定义）
 GET /api/plugin/task/marketplace/sources
 
-# 整体保存自定义源（与内置 URL 相同的行会被过滤，只持久化自定义部分）
+# 整体保存自定义源（每项为 {name, index_url}；与内置 URL 相同的行会被过滤，只持久化自定义部分）
 PUT /api/plugin/task/marketplace/sources
 Content-Type: application/json
-{ "sources": ["https://my-team.example.com/plugins/index.json"] }
+[{"name": "我的源", "index_url": "https://my-team.example.com/plugins/index.json"}]
 ```
 
 > 当前版本插件的安装方式是**目录安装**：把插件目录放进 `data/plugins/` 后重扫即可。市场源用于浏览与源管理；`POST /api/plugin/task`（从市场安装）与 dry-run 明确返回"不支持"。

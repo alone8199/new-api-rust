@@ -67,6 +67,7 @@ async fn harness() -> Harness {
         channels,
         relay,
         plugins,
+        plugin_manager: None,
         started_at: nac_core::types::now_ts(),
     });
 
@@ -158,7 +159,7 @@ async fn login_then_self_info_then_logout() {
     // 会话 Cookie 必须带上，前端刷新页面靠它恢复登录态
     assert!(resp.headers().get(http::header::SET_COOKIE).is_some());
     let v = body_json(resp).await;
-    let jwt = v["data"]["token"].as_str().unwrap().to_string();
+    let jwt = v["data"]["access_token"].as_str().unwrap().to_string();
     assert_eq!(v["data"]["user"]["username"], "alice");
     assert!(v["data"]["user"]["permissions"]
         .as_array()
@@ -225,7 +226,7 @@ async fn token_lifecycle() {
         )
         .await
         .unwrap();
-    let jwt = body_json(resp).await["data"]["token"]
+    let jwt = body_json(resp).await["data"]["access_token"]
         .as_str()
         .unwrap()
         .to_string();
@@ -329,7 +330,7 @@ async fn missing_model_field_is_400() {
         )
         .await
         .unwrap();
-    let jwt = body_json(resp).await["data"]["token"]
+    let jwt = body_json(resp).await["data"]["access_token"]
         .as_str()
         .unwrap()
         .to_string();
@@ -398,7 +399,7 @@ async fn admin_only_routes_reject_common_user() {
         )
         .await
         .unwrap();
-    let jwt = body_json(resp).await["data"]["token"]
+    let jwt = body_json(resp).await["data"]["access_token"]
         .as_str()
         .unwrap()
         .to_string();

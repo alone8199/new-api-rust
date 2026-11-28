@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>内容护栏 · 概览卡片</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: transparent; --fg: inherit; --muted: #64748b; --border: #e2e8f0;
+      }
+      @media (prefers-color-scheme: dark) { :root { --muted: #94a3b8; --border: #1e293b; } }
+      body {
+        margin: 0; padding: 14px 18px; font: 13px/1.5 -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+        background: var(--bg); color: var(--fg); cursor: pointer;
+        display: flex; align-items: center; justify-content: space-between;
+      }
+      .l .t { color: var(--muted); font-size: 12px; }
+      .l .n { font-size: 22px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+      .l .s { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+      .r { font-size: 12px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div class="l">
+      <div class="t">内容护栏 · 今日命中</div>
+      <div class="n" id="n">–</div>
+      <div class="s" id="s">加载中…</div>
+    </div>
+    <div class="r">管理 →</div>
+    <script src="bridge.js"></script>
+    <script>
+      function refresh() {
+        napi.request('overview').then(function (o) {
+          document.getElementById('n').textContent = o.todayHits
+          document.getElementById('s').textContent =
+            o.enabled ? ('关键词库 ' + o.keywordsCount + ' 条 · 累计命中 ' + o.totalHits) : '已停用'
+        })
+      }
+      napi.onInit(refresh)
+      setInterval(refresh, 15000)
+      document.body.addEventListener('click', function () { napi.navigate('/p/content-guard') })
+    </script>
+  </body>
+</html>

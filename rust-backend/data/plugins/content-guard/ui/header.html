@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>内容护栏 · 今日</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff; --fg: #0f172a; --muted: #64748b;
+        --card: #f8fafc; --border: #e2e8f0;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #0b1120; --fg: #e2e8f0; --muted: #94a3b8; --card: #131c2f; --border: #1e293b; }
+      }
+      body { margin: 0; padding: 16px; font: 13px/1.6 -apple-system, "Segoe UI", "PingFang SC", sans-serif; background: var(--bg); color: var(--fg); }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--card); }
+      .card .k { color: var(--muted); font-size: 12px; }
+      .card .v { font-size: 20px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+      ul { margin: 12px 0 0; padding-left: 18px; font-size: 12.5px; }
+      li { margin-bottom: 3px; }
+      .empty { color: var(--muted); margin-top: 12px; font-size: 12.5px; }
+    </style>
+  </head>
+  <body>
+    <div class="grid">
+      <div class="card"><div class="k">今日命中</div><div class="v" id="today">–</div></div>
+      <div class="card"><div class="k">累计命中</div><div class="v" id="total">–</div></div>
+    </div>
+    <div id="recent"></div>
+    <script src="bridge.js"></script>
+    <script>
+      var $ = function (id) { return document.getElementById(id) }
+      function refresh() {
+        napi.request('overview').then(function (o) {
+          $('today').textContent = o.todayHits
+          $('total').textContent = o.totalHits
+        })
+        napi.request('recent').then(function (r) {
+          var list = (r.recent || []).slice(0, 5)
+          if (!list.length) { $('recent').innerHTML = '<div class="empty">最近没有命中记录</div>'; napi.fit(); return }
+          $('recent').innerHTML = '<ul>' + list.map(function (x) {
+            return '<li>「' + x.word + '」×' + x.count + '（' + new Date(x.ts).toLocaleTimeString('zh-CN', { hour12: false }) + '）</li>'
+          }).join('') + '</ul>'
+          napi.fit()
+        })
+      }
+      napi.onInit(refresh)
+      setInterval(refresh, 10000)
+    </script>
+  </body>
+</html>
