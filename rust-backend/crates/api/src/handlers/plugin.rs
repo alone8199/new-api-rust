@@ -12,6 +12,46 @@ use crate::respond::{ok, ApiError, ApiResult};
 use crate::state::{AppState, AuthUser};
 use crate::AdminUser;
 
+/// `GET /api/plugin/runtime.js` —— 插件页面用的运行时（通信 + 主题 + 自适应高度）。
+///
+/// 插件作者此前要自己抄一份 80 行的 `bridge.js` 才能和宿主通信，抄漏一条
+/// 消息就出现「点了没反应」。这里由宿主托管一份，插件一行 `<script>` 引入，
+/// 顺带把设计令牌与高度自适应也接上。
+pub async fn runtime_js() -> Response {
+    const JS: &str = include_str!("../../assets/plugin-runtime.js");
+    (
+        [
+            (header::CONTENT_TYPE, "application/javascript; charset=utf-8"),
+            (header::CACHE_CONTROL, "public, max-age=300"),
+        ],
+        JS,
+    )
+        .into_response()
+}
+
+/// `GET /api/plugin/ui-kit.css` —— 插件页面用的设计系统样式表。
+///
+/// 插件页面是 iframe，拿不到宿主主文档里的 CSS 变量，于是最容易出现的
+/// 问题就是「插件区域一看就是外挂的」。这里给出一份自包含的样式表：
+/// 令牌值复制自宿主主题，组件类用 `.nac-*` 前缀避免与插件自身样式冲突。
+///
+/// 宿主还会在 iframe 加载后把**当前生效**的主题变量 postMessage 进来
+/// （见 `plugin-frame.tsx`），所以用户换主题色 / 切暗色时插件区域跟着变。
+///
+/// 不鉴权：内容只有样式，且浏览器缓存 iframe 文档时也走这条路径。
+pub async fn ui_kit_css() -> Response {
+    const CSS: &str = include_str!("../../assets/plugin-ui-kit.css");
+    (
+        [
+            (header::CONTENT_TYPE, "text/css; charset=utf-8"),
+            // 短缓存：样式表随版本更新，5 分钟足够让同一会话复用
+            (header::CACHE_CONTROL, "public, max-age=300"),
+        ],
+        CSS,
+    )
+        .into_response()
+}
+
 /// `GET /api/plugin`：已加载插件列表（管理页）。
 pub async fn list(State(state): State<Arc<AppState>>) -> ApiResult<Response> {
     match &state.plugin_manager {

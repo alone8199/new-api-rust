@@ -175,6 +175,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // ---- 插件 ----
         .route("/api/plugin", get(plugin::list))
         .route("/api/plugin/rescan", post(plugin::rescan))
+        // 插件 UI Kit：设计令牌 + 组件类，供插件页面直接引用
+        .route("/api/plugin/ui-kit.css", get(plugin::ui_kit_css))
+        // 插件运行时：通信垫片 + 主题同步 + 高度自适应
+        .route("/api/plugin/runtime.js", get(plugin::runtime_js))
         .route("/api/plugin/{id}/assets/{*path}", get(plugin::asset))
         .route(
             "/api/plugin/{id}/rpc/{method}",

@@ -370,9 +370,17 @@ title = "操练场（魔改版）"
 | iframe → 宿主 | `plugin:navigate` | `{path}` | 让宿主路由跳转 |
 | iframe → 宿主 | `plugin:badge` | `{count}` | 更新菜单角标 |
 | iframe → 宿主 | `plugin:rpc` | `{id, method, payload}` | 调用插件的 `plugin.onRequest` |
+| 宿主 → iframe | `plugin:init` | `{plugin_id, user, locale, theme, theme_vars}` | 初始化信息（`theme_vars` 是当前生效的设计令牌） |
+| 宿主 → iframe | `plugin:theme` | `{theme, theme_vars}` | 用户切明暗 / 换主题色时推送 |
 | 宿主 → iframe | `plugin:rpc:result` | `{id, ok, data, error}` | RPC 结果 |
 
-不必手写这套协议——抄走 [`ui/bridge.js`](../rust-backend/data/plugins/hello-dashboard/ui/bridge.js)（约 60 行），直接用 Promise API：
+不必手写这套协议——引一行宿主托管的运行时即可：
+
+```html
+<script src="/api/plugin/runtime.js"></script>
+```
+
+它提供 Promise API，并顺带处理样式注入、主题同步与高度自适应：
 
 ```js
 await napi.request('stats')            // → plugin.onRequest('stats', {payload})
@@ -380,10 +388,94 @@ napi.toast('保存成功', 'success')       // 宿主 toast
 napi.navigate('/usage-logs')           // 宿主路由跳转
 napi.setBadge(12)                      // 菜单角标
 napi.onInit(({ user, locale, theme }) => { /* 初始化 */ })
-napi.fit()                             // 内容变化时上报自适应高度
+napi.fit()                             // 手动上报高度（自动自适应已开启，通常不需要）
 ```
 
 > 🔒 **安全模型**：iframe 里拿不到宿主的访问令牌。所有需要鉴权的请求经 `napi.request()` 转发给宿主，由宿主携带当前用户凭证打到 `POST /api/plugin/<id>/rpc/<method>`，令牌永远不出宿主进程。
+
+---
+
+## 插件 UI：直接引用原版设计系统
+
+插件页面是 iframe，宿主主文档的 CSS 变量进不来——这就是「插件一眼看去像贴上去的外挂」的根因。
+宿主为此提供两个公共资产，插件引一行即可与后台同款：
+
+```html
+<link rel="stylesheet" href="/api/plugin/ui-kit.css" />
+<script src="/api/plugin/runtime.js"></script>
+```
+
+`runtime.js` 若发现页面没有引 `ui-kit.css` 会自动补一个，所以实际只要引脚本也能看。
+
+### 设计令牌
+
+全部以 `--nac-*` 前缀暴露，值与宿主 `styles/theme.css` 一一对应：
+
+| 变量 | 用途 |
+| --- | --- |
+| `--nac-background` / `--nac-foreground` | 页面底色与正文色 |
+| `--nac-card` / `--nac-card-foreground` | 卡片 |
+| `--nac-primary` / `--nac-primary-foreground` | 主色（管理员可换，跟随主题预设） |
+| `--nac-muted` / `--nac-muted-foreground` | 次级底色与弱化文字 |
+| `--nac-border` / `--nac-input` / `--nac-ring` | 描边、输入框、焦点环 |
+| `--nac-destructive` | 危险操作 |
+| `--nac-radius` | 圆角基准（宿主为 `1rem`，派生值自行 `calc`） |
+| `--nac-font-sans` / `--nac-font-mono` | 字体栈（与宿主一致） |
+
+**暗色与主题色不需要自己判断**：宿主在 iframe 就绪后下发当前令牌值，之后用户切明暗、
+换配色都会再推一次 `plugin:theme`，`runtime.js` 直接写到根节点覆盖默认值。
+
+### 组件类
+
+| 类名 | 说明 |
+| --- | --- |
+| `nac-card` `nac-card-header` `nac-card-title` `nac-card-desc` | 卡片 |
+| `nac-btn` + `nac-btn-primary` / `-outline` / `-ghost` / `-danger` / `-sm` | 按钮 |
+| `nac-field` `nac-label` `nac-input` `nac-select` `nac-textarea` `nac-check` | 表单 |
+| `nac-badge` + `nac-badge-primary` / `-danger` | 徽标 |
+| `nac-table` | 表格（含表头与分隔线） |
+| `nac-alert` + `nac-alert-danger` / `-success` | 提示条 |
+| `nac-stack` `nac-row` `nac-row-between` `nac-grid` | 布局 |
+| `nac-hint` `nac-muted` `nac-mono` `nac-empty` | 文本与空态 |
+
+`body` 加 `class="nac"` 才会应用基础排版（字号 14、行高 1.6、字体栈）。嵌在宿主卡片里的
+区块式扩展（`settings_section` / `slot`）不要自己画卡片和标题——宿主已经给了，再画一遍就是
+「卡片套卡片、标题重复两遍」。
+
+### 一个最小可用页面
+
+```html
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="/api/plugin/ui-kit.css" />
+  </head>
+  <body class="nac">
+    <div class="nac-row-between">
+      <h2 class="nac-card-title">我的面板</h2>
+      <span class="nac-badge nac-badge-primary" id="state">加载中</span>
+    </div>
+    <table class="nac-table">
+      <thead><tr><th>模型</th><th>次数</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <script src="/api/plugin/runtime.js"></script>
+    <script>
+      napi.onInit(function () {
+        napi.request('stats').then(function (s) {
+          document.getElementById('state').textContent = '已就绪'
+          document.getElementById('rows').innerHTML = s.rows
+            .map(function (r) { return '<tr><td>' + r.model + '</td><td>' + r.count + '</td></tr>' })
+            .join('')
+        })
+      })
+    </script>
+  </body>
+</html>
+```
+
+参考实现：`rust-backend/data/plugins/content-guard/ui/`（整页、顶栏区块、设置区块、仪表盘卡片四种形态）。
 
 ---
 
@@ -507,6 +599,8 @@ Content-Type: application/json
 | 方法与路径 | 鉴权 | 说明 |
 | --- | --- | --- |
 | `GET /api/plugin/ui` | 登录 | 当前用户可见的 UI 扩展清单（**服务端按 `required_role` 过滤**，前端二次校验） |
+| `GET /api/plugin/ui-kit.css` | 公开 | 插件设计系统：令牌 + `.nac-*` 组件类 |
+| `GET /api/plugin/runtime.js` | 公开 | 插件运行时：消息桥 + 主题同步 + 高度自适应 |
 | `GET /api/plugin` | 管理员 | 已加载插件摘要 |
 | `POST /api/plugin/rescan` | 管理员 | 重扫插件目录 |
 | `GET /api/plugin/{id}/assets/{*path}` | 登录 | 插件静态资源（防目录穿越，no-cache） |

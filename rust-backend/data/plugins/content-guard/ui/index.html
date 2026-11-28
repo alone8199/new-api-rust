@@ -4,99 +4,154 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>内容护栏</title>
+    <!--
+      宿主设计系统 + 运行时。所有颜色走 `--nac-*` 令牌，
+      宿主换主题 / 切暗色时这里自动跟随，不再自建一套配色。
+    -->
+    <link rel="stylesheet" href="/api/plugin/ui-kit.css" />
     <style>
-      :root {
-        color-scheme: light dark;
-        --bg: #ffffff; --fg: #0f172a; --muted: #64748b;
-        --card: #f8fafc; --border: #e2e8f0; --primary: #3b82f6; --danger: #ef4444;
+      body {
+        padding: 4px 2px 8px;
       }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0b1120; --fg: #e2e8f0; --muted: #94a3b8;
-          --card: #131c2f; --border: #1e293b; --danger: #f87171;
-        }
+      .page-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 4px;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
       }
-      * { box-sizing: border-box; }
-      body { margin: 0; padding: 20px; font: 14px/1.6 -apple-system, "Segoe UI", "PingFang SC", sans-serif; background: var(--bg); color: var(--fg); }
-      h1 { font-size: 18px; margin: 0 0 4px; }
-      p.sub { color: var(--muted); margin: 0 0 18px; font-size: 13px; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-      .card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--card); }
-      .card .k { color: var(--muted); font-size: 12px; }
-      .card .v { font-size: 22px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
-      section { margin-top: 22px; }
-      h2 { font-size: 15px; margin: 0 0 10px; }
-      .row { display: flex; gap: 8px; flex-wrap: wrap; }
-      input, textarea, select {
-        font: inherit; padding: 7px 10px; border: 1px solid var(--border);
-        border-radius: 8px; background: var(--bg); color: var(--fg); outline: none;
+      .stat {
+        border: 1px solid var(--nac-border);
+        border-radius: var(--nac-radius);
+        background: var(--nac-card);
+        padding: 12px 14px;
       }
-      input:focus, textarea:focus { border-color: var(--primary); }
-      #wordInput { flex: 1; min-width: 200px; }
-      textarea { width: 100%; min-height: 90px; resize: vertical; }
-      button {
-        font: inherit; padding: 7px 14px; border: none; border-radius: 8px;
-        background: var(--primary); color: #fff; cursor: pointer;
+      .stat .k {
+        color: var(--nac-muted-foreground);
+        font-size: 12px;
       }
-      button.ghost { background: transparent; color: var(--fg); border: 1px solid var(--border); }
-      button.danger { background: transparent; color: var(--danger); border: 1px solid var(--border); }
-      button:disabled { opacity: .5; cursor: not-allowed; }
-      table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
-      th { color: var(--muted); font-weight: 500; }
-      td.num { font-variant-numeric: tabular-nums; }
-      .tag { display: inline-block; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; margin: 2px 4px 2px 0; font-size: 13px; background: var(--card); }
-      .msg { margin-top: 10px; font-size: 13px; color: var(--muted); min-height: 18px; }
-      .msg.ok { color: #10b981; } .msg.err { color: var(--danger); }
-      .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; display: inline-block; }
-      .pill.on { background: rgba(16,185,129,.15); color: #10b981; }
-      .pill.off { background: rgba(239,68,68,.15); color: var(--danger); }
-      details { margin-top: 12px; }
-      summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+      .stat .v {
+        margin-top: 6px;
+        font-size: 22px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 10px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #wordInput {
+        flex: 1;
+        min-width: 200px;
+      }
+      .tag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .tag {
+        cursor: pointer;
+      }
+      .tag:hover {
+        color: var(--nac-destructive);
+        border-color: color-mix(in oklch, var(--nac-destructive) 40%, transparent);
+      }
+      section {
+        margin-top: 22px;
+      }
+      details {
+        margin-top: 12px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--nac-muted-foreground);
+        font-size: 12px;
+      }
+      .msg {
+        min-height: 18px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--nac-muted-foreground);
+      }
+      .msg.ok {
+        color: var(--nac-primary);
+      }
+      .msg.err {
+        color: var(--nac-destructive);
+      }
+      td.num {
+        font-variant-numeric: tabular-nums;
+      }
     </style>
   </head>
-  <body>
-    <h1>内容护栏</h1>
-    <p class="sub">
-      转发上游前扫描对话文本，命中关键词的片段自动替换为脱敏字符。状态：
-      <span id="statusPill" class="pill off">加载中</span>
+  <body class="nac">
+    <h1 class="page-title">
+      内容护栏
+      <span class="nac-badge" id="statusPill">加载中</span>
+    </h1>
+    <p class="nac-hint" style="margin: 0 0 16px">
+      转发上游前扫描对话文本，命中关键词的片段自动替换为脱敏字符。
     </p>
 
-    <div class="grid" id="stats"></div>
+    <div class="nac-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))" id="stats"></div>
 
     <section>
-      <h2>关键词库（<span id="kwCount">0</span>）</h2>
-      <div class="row">
-        <input id="wordInput" placeholder="输入关键词，回车或点添加" />
-        <button id="addBtn">添加</button>
-        <button id="clearBtn" class="ghost">清空输入</button>
+      <h2 class="section-title">
+        关键词库
+        <span class="nac-badge" id="kwCount">0</span>
+      </h2>
+      <div class="nac-row">
+        <input class="nac-input" id="wordInput" placeholder="输入关键词，回车或点添加" />
+        <button class="nac-btn nac-btn-primary" id="addBtn">添加</button>
+        <button class="nac-btn nac-btn-outline" id="clearBtn">清空输入</button>
       </div>
       <div class="msg" id="kwMsg"></div>
-      <div id="kwTags"></div>
+      <div class="tag-list" id="kwTags"></div>
+
       <details>
         <summary>批量导入 / 导出（支持换行、逗号、顿号分隔）</summary>
-        <textarea id="bulkText" placeholder="每行一个关键词"></textarea>
-        <div class="row" style="margin-top:8px">
-          <button id="importBtn">导入</button>
-          <button id="exportBtn" class="ghost">导出到文本框</button>
+        <textarea class="nac-textarea" id="bulkText" placeholder="每行一个关键词"></textarea>
+        <div class="nac-row" style="margin-top: 8px">
+          <button class="nac-btn nac-btn-primary" id="importBtn">导入</button>
+          <button class="nac-btn nac-btn-outline" id="exportBtn">导出到文本框</button>
         </div>
       </details>
     </section>
 
     <section>
-      <h2>最近命中</h2>
-      <table>
-        <thead><tr><th>关键词</th><th>本次次数</th><th>模型</th><th>时间</th></tr></thead>
-        <tbody id="recentBody"><tr><td colspan="4" style="color:var(--muted)">暂无命中记录</td></tr></tbody>
+      <h2 class="section-title">最近命中</h2>
+      <table class="nac-table">
+        <thead>
+          <tr>
+            <th>关键词</th>
+            <th>本次次数</th>
+            <th>模型</th>
+            <th>时间</th>
+          </tr>
+        </thead>
+        <tbody id="recentBody">
+          <tr>
+            <td colspan="4" class="nac-muted">暂无命中记录</td>
+          </tr>
+        </tbody>
       </table>
-      <div class="row" style="margin-top:10px">
-        <button id="resetBtn" class="danger">清空统计</button>
+      <div class="nac-row" style="margin-top: 12px">
+        <button class="nac-btn nac-btn-danger nac-btn-sm" id="resetBtn">清空统计</button>
       </div>
     </section>
 
-    <script src="bridge.js"></script>
+    <script src="/api/plugin/runtime.js"></script>
     <script>
-      var $ = function (id) { return document.getElementById(id) }
+      var $ = function (id) {
+        return document.getElementById(id)
+      }
       var kwList = []
 
       function fmtTime(ts) {
@@ -107,19 +162,23 @@
       function showMsg(el, text, cls) {
         el.textContent = text
         el.className = 'msg ' + (cls || '')
-        setTimeout(function () { if (el.textContent === text) el.textContent = '' }, 2500)
+        setTimeout(function () {
+          if (el.textContent === text) el.textContent = ''
+        }, 2500)
       }
 
       function renderStats(o) {
         var pill = $('statusPill')
         pill.textContent = o.enabled ? '已启用' : '已停用'
-        pill.className = 'pill ' + (o.enabled ? 'on' : 'off')
+        pill.className =
+          'nac-badge ' + (o.enabled ? 'nac-badge-primary' : 'nac-badge-danger')
         $('stats').innerHTML =
-          '<div class="card"><div class="k">今日命中</div><div class="v">' + o.todayHits + '</div></div>' +
-          '<div class="card"><div class="k">累计命中</div><div class="v">' + o.totalHits + '</div></div>' +
-          '<div class="card"><div class="k">关键词</div><div class="v">' + o.keywordsCount + '</div></div>' +
-          '<div class="card"><div class="k">命中 Top1</div><div class="v" style="font-size:15px">' +
-          (o.topKeywords.length ? o.topKeywords[0].word + ' ×' + o.topKeywords[0].count : '—') + '</div></div>'
+          '<div class="stat"><div class="k">今日命中</div><div class="v">' + o.todayHits + '</div></div>' +
+          '<div class="stat"><div class="k">累计命中</div><div class="v">' + o.totalHits + '</div></div>' +
+          '<div class="stat"><div class="k">关键词</div><div class="v">' + o.keywordsCount + '</div></div>' +
+          '<div class="stat"><div class="k">命中 Top1</div><div class="v" style="font-size:15px">' +
+          (o.topKeywords.length ? o.topKeywords[0].word + ' ×' + o.topKeywords[0].count : '—') +
+          '</div></div>'
       }
 
       function renderKeywords(list) {
@@ -128,16 +187,17 @@
         var host = $('kwTags')
         host.innerHTML = ''
         if (!kwList.length) {
-          host.innerHTML = '<span style="color:var(--muted);font-size:13px">还没有关键词，添加后立即生效</span>'
+          host.innerHTML = '<span class="nac-hint">还没有关键词，添加后立即生效</span>'
           return
         }
         kwList.forEach(function (w) {
           var tag = document.createElement('span')
-          tag.className = 'tag'
+          tag.className = 'nac-badge tag'
           tag.textContent = w + '  ✕'
           tag.title = '点击删除'
-          tag.style.cursor = 'pointer'
-          tag.onclick = function () { removeWord(w) }
+          tag.onclick = function () {
+            removeWord(w)
+          }
           host.appendChild(tag)
         })
       }
@@ -145,54 +205,88 @@
       function renderRecent(list) {
         var body = $('recentBody')
         if (!list || !list.length) return
-        body.innerHTML = list.map(function (r) {
-          return '<tr><td>' + r.word + '</td><td class="num">×' + r.count + '</td><td>' +
-            (r.model || '—') + '</td><td>' + fmtTime(r.ts) + '</td></tr>'
-        }).join('')
+        body.innerHTML = list
+          .map(function (r) {
+            return (
+              '<tr><td>' + r.word + '</td><td class="num">×' + r.count + '</td><td>' +
+              (r.model || '—') + '</td><td>' + fmtTime(r.ts) + '</td></tr>'
+            )
+          })
+          .join('')
       }
 
       function refresh() {
         napi.request('overview').then(renderStats)
-        napi.request('list').then(function (r) { renderKeywords(r.keywords) })
-        napi.request('recent').then(function (r) { renderRecent(r.recent) })
-        napi.fit()
+        napi.request('list').then(function (r) {
+          renderKeywords(r.keywords)
+        })
+        napi.request('recent').then(function (r) {
+          renderRecent(r.recent)
+        })
       }
 
       function addWord() {
         var input = $('wordInput')
         var w = input.value.trim()
         if (!w) return
-        napi.request('add', { word: w })
+        napi
+          .request('add', { word: w })
           .then(function (r) {
             input.value = ''
             showMsg($('kwMsg'), r.duplicated ? '该关键词已存在' : '已添加「' + w + '」', 'ok')
             refresh()
           })
-          .catch(function (e) { showMsg($('kwMsg'), e.message, 'err') })
+          .catch(function (e) {
+            showMsg($('kwMsg'), e.message, 'err')
+          })
       }
 
       function removeWord(w) {
-        napi.request('remove', { word: w })
-          .then(function () { showMsg($('kwMsg'), '已删除「' + w + '」', 'ok'); refresh() })
-          .catch(function (e) { showMsg($('kwMsg'), e.message, 'err') })
+        napi
+          .request('remove', { word: w })
+          .then(function () {
+            showMsg($('kwMsg'), '已删除「' + w + '」', 'ok')
+            refresh()
+          })
+          .catch(function (e) {
+            showMsg($('kwMsg'), e.message, 'err')
+          })
       }
 
       $('addBtn').onclick = addWord
-      $('wordInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') addWord() })
-      $('clearBtn').onclick = function () { $('wordInput').value = '' }
+      $('wordInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') addWord()
+      })
+      $('clearBtn').onclick = function () {
+        $('wordInput').value = ''
+      }
       $('importBtn').onclick = function () {
         var text = $('bulkText').value
         if (!text.trim()) return
-        napi.request('import', { text: text })
-          .then(function (r) { showMsg($('kwMsg'), '已导入 ' + r.added + ' 个新关键词', 'ok'); $('bulkText').value = ''; refresh() })
-          .catch(function (e) { showMsg($('kwMsg'), e.message, 'err') })
+        napi
+          .request('import', { text: text })
+          .then(function (r) {
+            showMsg($('kwMsg'), '已导入 ' + r.added + ' 个新关键词', 'ok')
+            $('bulkText').value = ''
+            refresh()
+          })
+          .catch(function (e) {
+            showMsg($('kwMsg'), e.message, 'err')
+          })
       }
-      $('exportBtn').onclick = function () { $('bulkText').value = kwList.join('\n') }
+      $('exportBtn').onclick = function () {
+        $('bulkText').value = kwList.join('\n')
+      }
       $('resetBtn').onclick = function () {
-        napi.request('resetStats').then(function () { showMsg($('kwMsg'), '统计已清空', 'ok'); refresh() })
+        napi.request('resetStats').then(function () {
+          showMsg($('kwMsg'), '统计已清空', 'ok')
+          refresh()
+        })
       }
 
-      napi.onInit(function () { refresh() })
+      napi.onInit(function () {
+        refresh()
+      })
       setInterval(refresh, 15000)
     </script>
   </body>

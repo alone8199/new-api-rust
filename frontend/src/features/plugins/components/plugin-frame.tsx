@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/popover'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
+import { collectThemeVars, useHostTheme } from '@/lib/use-host-theme'
 
 import { usePluginExtensions, type PluginExtension } from '../api'
 import { resolvePluginIcon } from '../icon'
@@ -90,14 +91,8 @@ export function PluginFrame({
   >(undefined)
   const user = useAuthStore((s) => s.auth.user)
   const navigate = useNavigate()
-  const theme = useMemo(
-    () =>
-      typeof document !== 'undefined' &&
-      document.documentElement.classList.contains('dark')
-        ? 'dark'
-        : 'light',
-    []
-  )
+  // 跟随宿主明暗：插件区域不该在切到暗色后还留着浅色底
+  const theme = useHostTheme()
 
   useEffect(() => {
     const pluginId = extension.plugin_id
@@ -156,6 +151,8 @@ export function PluginFrame({
               user: user ? { id: user.id, username: user.username } : null,
               locale: document.documentElement.lang || 'zh-CN',
               theme,
+              // 当前生效的设计令牌，插件写进自己的 --nac-* 即可与宿主同款
+              theme_vars: collectThemeVars(),
             },
             '*'
           )
@@ -205,6 +202,19 @@ export function PluginFrame({
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [user, theme, extension, navigate])
+
+  // 用户切明暗 / 换主题色时主动推一次：插件不必等下次 init 才变色。
+  // 首次渲染也会跑，早于 iframe 就绪的消息会丢，但那时 init 里已带同一份令牌。
+  useEffect(() => {
+    ref.current?.contentWindow?.postMessage(
+      {
+        type: 'plugin:theme',
+        theme,
+        theme_vars: collectThemeVars(),
+      },
+      '*'
+    )
+  }, [theme])
 
   return (
     <iframe

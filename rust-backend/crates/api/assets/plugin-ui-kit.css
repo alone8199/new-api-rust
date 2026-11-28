@@ -1,0 +1,403 @@
+/*
+ * New API 插件 UI Kit
+ *
+ * 目的：让插件页面看起来是「这个系统的一部分」，而不是贴在上面的一块外来物。
+ *
+ * 用法（插件 HTML 里一行）：
+ *
+ *   <link rel="stylesheet" href="/api/plugin/ui-kit.css">
+ *
+ * 然后直接用 `.nac-*` 组件类与 `var(--nac-*)` 变量。宿主会在 iframe 加载后
+ * 把**当前生效的**主题变量（含用户自定义主题）postMessage 进来，覆盖下面
+ * 的默认值，所以插件会跟着宿主的明暗切换与配色实时变化。
+ *
+ * 这里的默认值刻意与宿主 `styles/theme.css` 的 `:root` 保持一致：即使插件
+ * 没有接 postMessage，看到的也是同一个浅色主题，而不是浏览器默认样式。
+ */
+
+:root {
+  /* 与宿主 theme.css 对齐的默认（浅色）令牌 */
+  --nac-background: oklch(1 0 0);
+  --nac-foreground: oklch(0.145 0 0);
+  --nac-card: oklch(1 0 0);
+  --nac-card-foreground: oklch(0.145 0 0);
+  --nac-popover: oklch(1 0 0);
+  --nac-popover-foreground: oklch(0.145 0 0);
+  --nac-primary: oklch(0.692 0.141 243.716);
+  --nac-primary-foreground: oklch(1 0 0);
+  --nac-secondary: oklch(0.97 0 0);
+  --nac-secondary-foreground: oklch(0.205 0 0);
+  --nac-muted: oklch(0.97 0 0);
+  --nac-muted-foreground: oklch(0.49 0 0);
+  --nac-accent: oklch(0.96 0.02 243);
+  --nac-accent-foreground: oklch(0.205 0 0);
+  --nac-destructive: oklch(0.577 0.245 27.325);
+  --nac-destructive-foreground: oklch(1 0 0);
+  --nac-border: oklch(0.93 0 0);
+  --nac-input: oklch(0.93 0 0);
+  --nac-ring: oklch(0.692 0.141 243.716);
+  --nac-radius: 0.75rem;
+  --nac-font-sans:
+    'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans SC', sans-serif;
+  --nac-font-mono:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/* 跟随宿主发来的明暗标记；不接 postMessage 时退回系统偏好 */
+:root[data-nac-theme='dark'],
+:root[data-theme='dark'] {
+  --nac-background: oklch(0.145 0 0);
+  --nac-foreground: oklch(0.985 0 0);
+  --nac-card: oklch(0.205 0 0);
+  --nac-card-foreground: oklch(0.985 0 0);
+  --nac-popover: oklch(0.205 0 0);
+  --nac-popover-foreground: oklch(0.985 0 0);
+  --nac-primary: oklch(0.692 0.141 243.716);
+  --nac-primary-foreground: oklch(1 0 0);
+  --nac-secondary: oklch(0.269 0 0);
+  --nac-secondary-foreground: oklch(0.985 0 0);
+  --nac-muted: oklch(0.269 0 0);
+  --nac-muted-foreground: oklch(0.708 0 0);
+  --nac-accent: oklch(0.3 0.03 243);
+  --nac-accent-foreground: oklch(0.985 0 0);
+  --nac-destructive: oklch(0.704 0.191 22.216);
+  --nac-destructive-foreground: oklch(0.985 0 0);
+  --nac-border: oklch(1 0 0 / 12%);
+  --nac-input: oklch(1 0 0 / 15%);
+  --nac-ring: oklch(0.692 0.141 243.716);
+}
+
+/* ---------------------------------------------------------------- 基础 */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body.nac {
+  background: transparent;
+  color: var(--nac-foreground);
+  font-family: var(--nac-font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 嵌入到宿主卡片里时不要自带留白：留白由宿主给 */
+.nac-embedded body,
+body.nac-embedded {
+  padding: 0;
+}
+
+a {
+  color: var(--nac-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.nac-muted {
+  color: var(--nac-muted-foreground);
+}
+
+.nac-mono {
+  font-family: var(--nac-font-mono);
+  font-size: 12px;
+}
+
+.nac-hint {
+  color: var(--nac-muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ---------------------------------------------------------------- 布局 */
+
+.nac-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nac-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nac-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nac-grid {
+  display: grid;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------------- 卡片 */
+
+.nac-card {
+  background: var(--nac-card);
+  color: var(--nac-card-foreground);
+  border: 1px solid var(--nac-border);
+  border-radius: var(--nac-radius);
+  padding: 16px;
+}
+
+.nac-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.nac-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.nac-card-desc {
+  color: var(--nac-muted-foreground);
+  font-size: 12px;
+  margin: 2px 0 0;
+}
+
+/* ---------------------------------------------------------------- 按钮 */
+
+.nac-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: calc(var(--nac-radius) * 0.7);
+  border: 1px solid transparent;
+  background: var(--nac-secondary);
+  color: var(--nac-secondary-foreground);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease;
+  white-space: nowrap;
+}
+
+.nac-btn:hover {
+  opacity: 0.9;
+}
+
+.nac-btn:focus-visible {
+  outline: 2px solid var(--nac-ring);
+  outline-offset: 2px;
+}
+
+.nac-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nac-btn-primary {
+  background: var(--nac-primary);
+  color: var(--nac-primary-foreground);
+}
+
+.nac-btn-outline {
+  background: transparent;
+  border-color: var(--nac-border);
+  color: var(--nac-foreground);
+}
+
+.nac-btn-outline:hover {
+  background: var(--nac-accent);
+  color: var(--nac-accent-foreground);
+}
+
+.nac-btn-ghost {
+  background: transparent;
+  color: var(--nac-foreground);
+}
+
+.nac-btn-ghost:hover {
+  background: var(--nac-accent);
+}
+
+.nac-btn-danger {
+  background: var(--nac-destructive);
+  color: var(--nac-destructive-foreground);
+}
+
+.nac-btn-sm {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+/* ---------------------------------------------------------------- 表单 */
+
+.nac-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nac-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--nac-foreground);
+}
+
+.nac-input,
+.nac-select,
+.nac-textarea {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--nac-input);
+  border-radius: calc(var(--nac-radius) * 0.6);
+  background: var(--nac-background);
+  color: var(--nac-foreground);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.nac-textarea {
+  height: auto;
+  min-height: 88px;
+  padding: 8px 10px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.nac-input:focus,
+.nac-select:focus,
+.nac-textarea:focus {
+  border-color: var(--nac-ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--nac-ring) 20%, transparent);
+}
+
+.nac-input::placeholder,
+.nac-textarea::placeholder {
+  color: var(--nac-muted-foreground);
+}
+
+/* 复选框 / 开关：保持浏览器原生观感，只染强调色 */
+.nac-check {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--nac-primary);
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- 徽标 */
+
+.nac-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--nac-border);
+  background: var(--nac-muted);
+  color: var(--nac-muted-foreground);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.nac-badge-primary {
+  background: color-mix(in oklch, var(--nac-primary) 14%, transparent);
+  border-color: color-mix(in oklch, var(--nac-primary) 32%, transparent);
+  color: var(--nac-primary);
+}
+
+.nac-badge-danger {
+  background: color-mix(in oklch, var(--nac-destructive) 14%, transparent);
+  border-color: color-mix(in oklch, var(--nac-destructive) 32%, transparent);
+  color: var(--nac-destructive);
+}
+
+/* ---------------------------------------------------------------- 表格 */
+
+.nac-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.nac-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--nac-muted-foreground);
+  font-size: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--nac-border);
+}
+
+.nac-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--nac-border);
+}
+
+.nac-table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------------------------------------------------------------- 空态 */
+
+.nac-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px 12px;
+  color: var(--nac-muted-foreground);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- 提示条 */
+
+.nac-alert {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: calc(var(--nac-radius) * 0.6);
+  border: 1px solid var(--nac-border);
+  background: var(--nac-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.nac-alert-danger {
+  border-color: color-mix(in oklch, var(--nac-destructive) 35%, transparent);
+  background: color-mix(in oklch, var(--nac-destructive) 10%, transparent);
+  color: var(--nac-destructive);
+}
+
+.nac-alert-success {
+  border-color: color-mix(in oklch, var(--nac-primary) 35%, transparent);
+  background: color-mix(in oklch, var(--nac-primary) 10%, transparent);
+  color: var(--nac-primary);
+}
