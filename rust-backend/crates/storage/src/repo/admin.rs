@@ -80,6 +80,8 @@ impl Store {
             .execute(self.db().pool())
             .await
             .map_err(|e| self.db_err("delete_option", e))?;
+        // 必须同步失效缓存：否则「删了还能读到」（插件 KV、密钥轮换都踩过）
+        self.cache().del(&keys::option(key)).await;
         Ok(())
     }
 
