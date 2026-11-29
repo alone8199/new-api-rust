@@ -51,8 +51,12 @@ import type {
  *
  * 插件声明了设置分节（`kind = "settings_section"`）时，每个插件列成一个
  * 子项，和内核自己的分节平级 —— 用户按「想改哪个插件」找，而不是先记住
- * 插件叫什么再翻一个总表。没有插件时退化为一个空态页入口，让管理员至少
- * 知道插件设置放在哪、以及去哪里装插件。
+ * 插件叫什么再翻一个总表。
+ *
+ * 没有任何插件声明设置分节时返回 `null`：内核默认不带插件设置入口，
+ * 系统设置保持出厂时的样子，而不是空挂一个「插件 → 暂无设置」的占位，
+ * 让管理员以为哪里配错了。页面上如果直接访问 `/system-settings/plugins`
+ * 仍然有地址可去（空态会说明去哪装插件），只是侧边栏不主动展示。
  *
  * 同一插件声明多个分节时按插件去重：`checkIsActive` 只比对路径，同一
  * 路径挂多条子项会一起高亮，看着像选中了两个。
@@ -60,7 +64,7 @@ import type {
 function getPluginSettingsNavItem(
   t: TFunction,
   extras?: SidebarViewExtras
-): NavItem {
+): NavItem | null {
   const seen = new Map<string, string>()
   for (const section of extras?.pluginSettings ?? []) {
     if (seen.has(section.plugin_id)) continue
@@ -70,18 +74,12 @@ function getPluginSettingsNavItem(
     )
   }
 
+  if (seen.size === 0) return null
+
   const items = [...seen.entries()].map(([pluginId, title]) => ({
     title,
     url: `/system-settings/plugins/${encodeURIComponent(pluginId)}`,
   }))
-
-  if (items.length === 0) {
-    return {
-      title: t('Plugins'),
-      icon: Puzzle,
-      url: '/system-settings/plugins',
-    }
-  }
 
   return { title: t('Plugins'), icon: Puzzle, items }
 }
@@ -98,6 +96,8 @@ function getSystemSettingsNavGroups(
   badges: SidebarBadges,
   extras?: SidebarViewExtras
 ): NavGroup[] {
+  const pluginSettings = getPluginSettingsNavItem(t, extras)
+
   return [
     {
       id: 'system-administration',
@@ -146,7 +146,8 @@ function getSystemSettingsNavGroups(
           icon: Wrench,
           items: getOperationsSectionNavItems(t),
         },
-        getPluginSettingsNavItem(t, extras),
+        // 没有插件声明设置分节时整组不出现（见 getPluginSettingsNavItem）
+        ...(pluginSettings ? [pluginSettings] : []),
       ],
     },
   ]
