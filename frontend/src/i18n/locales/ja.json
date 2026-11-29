@@ -4337,6 +4337,7 @@
     "No plans available": "利用可能なプランがありません",
     "No plugin has this code.": "このコードのプラグインは見つかりません。",
     "No plugins available for binding": "紐付け可能なプラグインがありません",
+    "Plugins that only process requests take effect globally once enabled and need no channel binding.": "Plugins that only process requests take effect globally once enabled and need no channel binding.",
     "No plugins of this kind": "この種類のプラグインはありません",
     "No preceding rule matched": "先行するルールに一致しない場合",
     "No preference": "設定なし",
@@ -7816,6 +7817,14 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V 4",
-    "Zoom": "ズーム"
+    "Zoom": "ズーム",
+    "All plugins": "All plugins",
+    "Manage plugins": "Manage plugins",
+    "This plugin has no settings": "This plugin has no settings",
+    "No plugin settings": "No plugin settings yet",
+    "The plugin may be disabled or no longer declares a settings panel.": "The plugin may be disabled, or it no longer declares a settings panel.",
+    "Plugins that expose a settings panel will show up here.": "Plugins that expose a settings panel will show up here.",
+    "Settings provided by the plugin": "Provided by the plugin",
+    "Open settings": "Open settings"
   }
 }

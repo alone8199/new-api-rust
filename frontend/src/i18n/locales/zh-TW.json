@@ -4337,6 +4337,7 @@
     "No plans available": "暫無可購買套餐",
     "No plugin has this code.": "沒有找到這個外掛碼對應的外掛。",
     "No plugins available for binding": "目前沒有可綁定的外掛",
+    "Plugins that only process requests take effect globally once enabled and need no channel binding.": "Plugins that only process requests take effect globally once enabled and need no channel binding.",
     "No plugins of this kind": "尚無此類外掛",
     "No preceding rule matched": "前面的規則均未命中",
     "No preference": "無偏好",
@@ -7816,6 +7817,14 @@
     "Zhipu": "智譜",
     "Zhipu GLM": "智譜GLM",
     "Zhipu V4": "智譜 V4",
-    "Zoom": "縮放"
+    "Zoom": "縮放",
+    "All plugins": "All plugins",
+    "Manage plugins": "Manage plugins",
+    "This plugin has no settings": "This plugin has no settings",
+    "No plugin settings": "No plugin settings yet",
+    "The plugin may be disabled or no longer declares a settings panel.": "The plugin may be disabled, or it no longer declares a settings panel.",
+    "Plugins that expose a settings panel will show up here.": "Plugins that expose a settings panel will show up here.",
+    "Settings provided by the plugin": "Provided by the plugin",
+    "Open settings": "Open settings"
   }
 }

@@ -7817,6 +7817,14 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "All plugins": "All plugins",
+    "Manage plugins": "Manage plugins",
+    "This plugin has no settings": "This plugin has no settings",
+    "No plugin settings": "No plugin settings yet",
+    "The plugin may be disabled or no longer declares a settings panel.": "The plugin may be disabled, or it no longer declares a settings panel.",
+    "Plugins that expose a settings panel will show up here.": "Plugins that expose a settings panel will show up here.",
+    "Settings provided by the plugin": "Provided by the plugin",
+    "Open settings": "Open settings"
   }
 }

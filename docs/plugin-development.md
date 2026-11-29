@@ -310,7 +310,7 @@ plugin.onRequest = function (method, ctx) {
 | `widget` | 仪表盘 | `slot`, `entry` | 概览页卡片；默认 80px 高，内容变化时经消息桥上报自适应 |
 | `header_item` | 顶栏 | `title` + (`path` 或 `entry`) | 有 `entry` 则点击弹出面板（不打断当前页），只有 `path` 则直接跳转 |
 | `user_menu_item` | 头像菜单 | `title`, `path` | 头像下拉菜单追加一项 |
-| `settings_section` | 系统设置页底部 | `title`, `entry` | 渲染为一个设置卡片区块 |
+| `settings_section` | **系统设置 → 插件** | `title`, `entry` | 在系统设置的「插件」分组里独占一页；一个插件可声明多个，页内按 `title` 分段 |
 | `style` | 全局样式 | `entry`（.css） | 注入 `<style>` 标签，插件停用时自动移除 |
 | `override` | **魔改原版界面** | `target`, `action`（+ `entry`） | 删除/替换/嵌入原版 UI 的任意部分，见下节 |
 

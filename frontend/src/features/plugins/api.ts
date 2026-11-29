@@ -32,7 +32,7 @@ import { api } from '@/lib/api'
  * - `slot` / `widget`：往宿主的具名插槽里塞一块
  * - `header_item`：顶栏加一个按钮（有 `path` 就跳转，有 `entry` 就弹面板）
  * - `user_menu_item`：头像下拉菜单里加一项
- * - `settings_section`：系统设置页追加一个区块
+ * - `settings_section`：系统设置 →「插件」里的一个设置页（按插件聚合）
  * - `style`：注入一段 CSS，做换皮与细节微调
  *
  * 前端只做「渲染」这一件事，扩展从哪来（清单写死还是运行时

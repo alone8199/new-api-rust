@@ -22,6 +22,7 @@ import {
   Route,
   CreditCard,
   Layout,
+  Puzzle,
   Settings,
   Shield,
   ShieldAlert,
@@ -37,7 +38,53 @@ import { getPolicySectionNavItems } from '@/features/system-settings/request-pol
 import { getSecuritySectionNavItems } from '@/features/system-settings/security/section-registry.tsx'
 import { getSiteSectionNavItems } from '@/features/system-settings/site/section-registry.tsx'
 
-import type { NavGroup, SidebarBadges, SidebarView } from '../types'
+import type {
+  NavGroup,
+  NavItem,
+  SidebarBadges,
+  SidebarView,
+  SidebarViewExtras,
+} from '../types'
+
+/**
+ * 「插件」入口的侧边栏项。
+ *
+ * 插件声明了设置分节（`kind = "settings_section"`）时，每个插件列成一个
+ * 子项，和内核自己的分节平级 —— 用户按「想改哪个插件」找，而不是先记住
+ * 插件叫什么再翻一个总表。没有插件时退化为一个空态页入口，让管理员至少
+ * 知道插件设置放在哪、以及去哪里装插件。
+ *
+ * 同一插件声明多个分节时按插件去重：`checkIsActive` 只比对路径，同一
+ * 路径挂多条子项会一起高亮，看着像选中了两个。
+ */
+function getPluginSettingsNavItem(
+  t: TFunction,
+  extras?: SidebarViewExtras
+): NavItem {
+  const seen = new Map<string, string>()
+  for (const section of extras?.pluginSettings ?? []) {
+    if (seen.has(section.plugin_id)) continue
+    seen.set(
+      section.plugin_id,
+      section.title || section.plugin_name || section.plugin_id
+    )
+  }
+
+  const items = [...seen.entries()].map(([pluginId, title]) => ({
+    title,
+    url: `/system-settings/plugins/${encodeURIComponent(pluginId)}`,
+  }))
+
+  if (items.length === 0) {
+    return {
+      title: t('Plugins'),
+      icon: Puzzle,
+      url: '/system-settings/plugins',
+    }
+  }
+
+  return { title: t('Plugins'), icon: Puzzle, items }
+}
 
 /**
  * Sidebar nav groups for the System Settings nested view.
@@ -48,7 +95,8 @@ import type { NavGroup, SidebarBadges, SidebarView } from '../types'
  */
 function getSystemSettingsNavGroups(
   t: TFunction,
-  badges: SidebarBadges
+  badges: SidebarBadges,
+  extras?: SidebarViewExtras
 ): NavGroup[] {
   return [
     {
@@ -98,6 +146,7 @@ function getSystemSettingsNavGroups(
           icon: Wrench,
           items: getOperationsSectionNavItems(t),
         },
+        getPluginSettingsNavItem(t, extras),
       ],
     },
   ]

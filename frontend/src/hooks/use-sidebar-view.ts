@@ -26,12 +26,11 @@ import type {
   ResolvedSidebarView,
   SidebarBadges,
 } from '@/components/layout/types'
+import { usePluginExtensions } from '@/features/plugins/api'
+import { resolvePluginIcon } from '@/features/plugins/icon'
 import { useModelPricingIssueBadge } from '@/features/system-settings/models/pricing-issues'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
-
-import { usePluginExtensions } from '@/features/plugins/api'
-import { resolvePluginIcon } from '@/features/plugins/icon'
 
 import { useSidebarConfig } from './use-sidebar-config'
 import { useSidebarData } from './use-sidebar-data'
@@ -67,7 +66,8 @@ export function useSidebarView(): ResolvedSidebarView {
   // 内核项写死在 `use-sidebar-data.ts`，插件项来自 `/api/plugin/ui`。
   // 合并发生在**过滤之后**，这样 `use-sidebar-config` 里的「用户隐藏了
   // 某组菜单」不会误伤插件项（配置里根本没有插件的键）。
-  const { sidebarItems: pluginSidebarItems } = usePluginExtensions()
+  const { sidebarItems: pluginSidebarItems, settingsSections: pluginSettings } =
+    usePluginExtensions()
 
   const rootNavGroups = useMemo<NavGroup[]>(() => {
     const role = userRole ?? ROLE.GUEST
@@ -87,10 +87,14 @@ export function useSidebarView(): ResolvedSidebarView {
   const view = resolveSidebarView(pathname)
 
   if (view) {
+    // 插件设置分节交给视图自己排：系统设置把每个插件列成一个子项，
+    // 其它视图直接忽略即可。
     return {
       key: view.id,
       view,
-      navGroups: view.getNavGroups(t, badges),
+      navGroups: view.getNavGroups(t, badges, {
+        pluginSettings,
+      }),
     }
   }
 

@@ -118,6 +118,28 @@ export type SidebarBadges = {
 }
 
 /**
+ * 一个插件设置分节（插件清单里的 `kind = "settings_section"`）。
+ *
+ * 结构化声明一份而不是 import `features/plugins` 的类型：布局层只关心
+ * 「哪个插件、叫什么」，不反向依赖具体 feature 的模块。
+ */
+export type SidebarPluginSettingsEntry = {
+  plugin_id: string
+  title: string
+  plugin_name?: string
+}
+
+/**
+ * 渲染嵌套视图时额外传入的运行时数据。
+ *
+ * 视图的导航项多数是静态的（写死在 config 里），但插件分节来自接口，
+ * 只能在渲染时才知道，所以由 `useSidebarView` 统一取好再传进来。
+ */
+export type SidebarViewExtras = {
+  pluginSettings?: SidebarPluginSettingsEntry[]
+}
+
+/**
  * Nested sidebar view configuration
  *
  * A nested view replaces the root navigation when the user enters a
@@ -132,8 +154,15 @@ export type SidebarView = {
   pathPattern: RegExp
   /** Back-navigation descriptor; required for nested views */
   parent: SidebarViewParent
-  /** Nav group builder, called per render with the active translator and badges */
-  getNavGroups: (t: TFunction, badges: SidebarBadges) => NavGroup[]
+  /**
+   * Nav group builder, called per render with the active translator,
+   * sidebar badges, and runtime data that cannot be known at config time.
+   */
+  getNavGroups: (
+    t: TFunction,
+    badges: SidebarBadges,
+    extras?: SidebarViewExtras
+  ) => NavGroup[]
 }
 
 /**
