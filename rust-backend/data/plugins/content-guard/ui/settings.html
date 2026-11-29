@@ -5,13 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>内容护栏 · 设置</title>
     <!--
+      可选页面：只有 `plugin.toml` 里声明了 `kind = "settings_section"` 才会
+      出现在「系统设置 → 插件」。默认不声明——插件装上就用内置默认值
+      （脱敏开启、替换字符 ███），系统设置保持出厂状态。
+
       宿主的设计系统：令牌 + .nac-* 组件类。
       runtime.js 会把宿主**当前生效**的主题变量推过来，所以这个页面
       与它所在的设置页同色、同圆角、同字号，明暗切换也跟着变。
     -->
     <link rel="stylesheet" href="/api/plugin/ui-kit.css" />
     <style>
-      /* 这个页面被嵌进宿主「系统设置」的卡片里，只负责表单项本身：
+      /* 挂上之后它独占系统设置里的一页，只负责表单项本身：
          不画标题、不包卡片、背景透明。剩下的交给 ui-kit。 */
       body {
         padding: 0;

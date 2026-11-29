@@ -64,11 +64,15 @@ entry = "header.html"
 required_role = 10
 order = 35
 
-# ---------------------------------------------------------------- 设置区块
-# 「系统设置」页底部的开关与替换字符配置。
-[[ui_extensions]]
-kind = "settings_section"
-title = "内容护栏"
-entry = "settings.html"
-required_role = 100
-order = 20
+# ---------------------------------------------------------------- 设置面板
+# 默认不声明 `settings_section`：插件靠内置默认值即可工作（脱敏开启、替换
+# 字符 ███），系统设置里也就不会多出一个「内容护栏」入口。关键词库、开关
+# 这些运行期操作都在侧边栏「内容护栏」管理页完成。
+#
+# 需要把开关放进系统设置 →「插件」时，加回下面这段并保持 ui/settings.html：
+#   [[ui_extensions]]
+#   kind = "settings_section"
+#   title = "内容护栏"
+#   entry = "settings.html"
+#   required_role = 100
+#   order = 20

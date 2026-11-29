@@ -71,14 +71,16 @@ path = "/p/hello-dashboard"
 required_role = 1
 order = 40
 
-# ---------------------------------------------------------------- 设置区块
-# 渲染在「系统设置」页底部，用户不用记住另一个路径。
-[[ui_extensions]]
-kind = "settings_section"
-title = "用量速览"
-entry = "settings.html"
-required_role = 100         # 只有超级管理员（ROLE.SUPER_ADMIN）看得到
-order = 50
+# ---------------------------------------------------------------- 设置面板
+# 默认不声明 `settings_section`：示例插件装上就该是「多了菜单和卡片」，
+# 而不是顺手在系统设置里塞一个入口。需要演示设置面板时加回下面这段
+# （`ui/settings.html` 已经就位）：
+#   [[ui_extensions]]
+#   kind = "settings_section"
+#   title = "用量速览"
+#   entry = "settings.html"
+#   required_role = 100       # 只有超级管理员（ROLE.SUPER_ADMIN）看得到
+#   order = 50
 
 # ---------------------------------------------------------------- 注入样式
 # 只改插件自己拥有的元素，装上也不会让原版外观发生变化。
