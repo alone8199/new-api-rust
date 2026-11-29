@@ -151,7 +151,7 @@ impl Permission {
 /// | `widget` | 仪表盘上的卡片 | `slot` `entry` |
 /// | `header_item` | 顶栏按钮（可导航，也可弹自己的面板） | `title` `path` 或 `entry` |
 /// | `user_menu_item` | 头像下拉菜单里加一项 | `title` `path` |
-/// | `settings_section` | 系统设置页追加一个区块 | `title` `entry` |
+/// | `settings_section` | 系统设置 →「插件」下的一个设置页 | `title` `entry` |
 /// | `style` | 往宿主注入一段 CSS（换皮/微调） | `entry`（`.css`） |
 /// | `override` | 修改/删除/替换**原版**界面 | `target` `action` `entry` |
 ///

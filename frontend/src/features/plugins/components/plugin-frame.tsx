@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -32,8 +32,8 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { api } from '@/lib/api'
-import { useAuthStore } from '@/stores/auth-store'
 import { collectThemeVars, useHostTheme } from '@/lib/use-host-theme'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { usePluginExtensions, type PluginExtension } from '../api'
 import { resolvePluginIcon } from '../icon'
@@ -66,7 +66,12 @@ export type PluginMessage =
   | { type: 'plugin:toast'; level?: string; message: string }
   | { type: 'plugin:navigate'; path: string }
   | { type: 'plugin:badge'; count: number }
-  | { type: 'plugin:rpc'; id: number | string; method: string; payload?: unknown }
+  | {
+      type: 'plugin:rpc'
+      id: number | string
+      method: string
+      payload?: unknown
+    }
 
 export interface PluginFrameProps {
   extension: PluginExtension
@@ -97,7 +102,11 @@ export function PluginFrame({
   useEffect(() => {
     const pluginId = extension.plugin_id
 
-    async function runRpc(id: number | string, method: string, payload: unknown) {
+    async function runRpc(
+      id: number | string,
+      method: string,
+      payload: unknown
+    ) {
       const frame = ref.current
       try {
         // payload 可能是 null（插件没传参）：axios 对 null body 不带
@@ -116,7 +125,8 @@ export function PluginFrame({
             id,
             ok: body?.success !== false,
             data: body?.data ?? null,
-            error: body?.success === false ? (body?.message ?? '调用失败') : null,
+            error:
+              body?.success === false ? (body?.message ?? '调用失败') : null,
           },
           '*'
         )
@@ -226,7 +236,9 @@ export function PluginFrame({
         width: '100%',
         height:
           height ??
-          (autoHeight?.url === extension.entry_url ? autoHeight.height : undefined) ??
+          (autoHeight?.url === extension.entry_url
+            ? autoHeight.height
+            : undefined) ??
           // 自适应高度要等插件 `plugin:resize` 上报；在那之前给一个保守值，
           // 360 会让设置页里的插件区块先撑出一大片空白再缩回去
           160,
@@ -419,49 +431,9 @@ export function PluginUserMenuItems() {
   )
 }
 
-/**
- * 系统设置页底部的插件区块。
- *
- * 插件的设置项要落在**用户找得到的地方**，而不是只有插件作者知道的一个
- * 独立页面。每个区块是一张卡片：标题 + 可选的 iframe 面板。
- */
-export function PluginSettingsSections() {
-  const { settingsSections } = usePluginExtensions()
-  const role = useAuthStore((s) => s.auth.user?.role ?? 0)
-
-  const visible = settingsSections.filter((e) => role >= (e.required_role || 0))
-  if (visible.length === 0) return null
-
-  return (
-    <div className='flex flex-col gap-4'>
-      {visible.map((item) => (
-        <section
-          key={`${item.plugin_id}:${item.title}`}
-          className='bg-card rounded-xl border p-4'
-        >
-          <header className='mb-3 flex items-center justify-between gap-2'>
-            <h3 className='text-sm font-semibold'>{item.title}</h3>
-            {/* 插件名与区块标题同名时不再重复一遍：设置页里
-                「内容护栏 / 内容护栏」并排出现，看着像渲染了两遍 */}
-            {item.plugin_name && item.plugin_name !== item.title && (
-              <span className='text-muted-foreground text-xs'>
-                {item.plugin_name}
-              </span>
-            )}
-          </header>
-          {/* 背景透明：插件只画表单项，卡片/底色由宿主提供，
-              避免「卡片里套卡片」的层叠观感 */}
-          <PluginFrame
-            extension={item}
-            height={undefined}
-            className='rounded-lg bg-transparent'
-            title={item.title}
-          />
-        </section>
-      ))}
-    </div>
-  )
-}
+// 系统设置里的插件区块已迁到独立页面（`/system-settings/plugins`）：
+// 原来这里在系统设置壳的底部追加所有插件设置，导致每个系统设置页下面
+// 都拖着一段插件表单。现在插件在侧边栏里有自己的分组。
 
 /**
  * 注入插件的 CSS（`kind = "style"`）。

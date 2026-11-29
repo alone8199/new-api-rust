@@ -18,22 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Outlet } from '@tanstack/react-router'
 
-import { PluginSettingsSections } from '@/features/plugins/components/plugin-frame'
-
 /**
  * 系统设置的壳。
  *
- * 除了内核自己的分节，底部还留了一层「插件设置」：插件把配置面板塞进
- * 用户本来就会去的地方，而不是要求用户记住另一个路径。
- * 没有插件声明 `settings_section` 时它渲染 `null`，不改变原有排版。
+ * 只负责渲染当前分节 —— 每个分节是一条 file-based 路由，排版由各自的
+ * `SettingsPage` 决定。插件设置不再挂在壳的底部：它在侧边栏里有自己的
+ * 「插件」分组（`/system-settings/plugins/*`），不该出现在每一个系统
+ * 设置页的正文下面。
  */
 export function SystemSettings() {
-  return (
-    <>
-      <Outlet />
-      <div className='mx-auto w-full max-w-[1600px] px-4 pb-8 lg:px-6'>
-        <PluginSettingsSections />
-      </div>
-    </>
-  )
+  return <Outlet />
 }
