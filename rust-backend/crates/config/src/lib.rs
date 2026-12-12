@@ -319,6 +319,7 @@ impl Default for RateLimitSection {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PluginSection {
+    /// 默认关闭：出厂版本不带插件，需要时用 `PLUGIN_ENABLED=true` 显式开启。
     pub enabled: bool,
     /// 插件包安装目录。
     pub dir: String,
@@ -337,7 +338,7 @@ pub struct PluginSection {
 impl Default for PluginSection {
     fn default() -> Self {
         Self {
-            enabled: true,
+            enabled: false,
             dir: "./data/plugins".into(),
             js_memory_limit_mb: 64,
             js_timeout_ms: 200,

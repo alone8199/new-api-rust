@@ -32,10 +32,9 @@ if ss -ltn 2>/dev/null | grep -q ":${PORT} "; then
   exit 1
 fi
 
-# 插件目录：配置默认是相对 cwd 的 `./data/plugins`，链接到仓库里的
-# 示例插件，改插件代码后 `rescan` 就能生效，不必复制文件。
+# 出厂版本不带插件：`PLUGIN_ENABLED` 默认关闭，也不需要插件目录。
+# 需要调试插件时再显式设 `PLUGIN_ENABLED=true`，并自行准备插件目录。
 mkdir -p /tmp/nacrun/data
-ln -sfn /workspace/rust-backend/data/plugins /tmp/nacrun/data/plugins
 
 cd /tmp/nacrun
 RUST_LOG=info "$BIN" >"$LOG" 2>&1 &
