@@ -47,10 +47,12 @@ const BUTTON_VARIANT: Record<Variant, string> = {
 };
 
 const BUTTON_SIZE: Record<Size, string> = {
-  sm: 'h-7 gap-1 rounded-md px-2.5 text-[0.8rem]',
+  // 移动端把最小尺寸抬到 32px：28px 的按钮在触屏上点不准。
+  // md 保持 32px 与输入框同高，否则同一行里按钮和输入框会差一条缝。
+  sm: 'h-8 gap-1 rounded-md px-3 text-[0.8rem] sm:h-7 sm:px-2.5',
   md: 'h-8 gap-1.5 rounded-lg px-2.5',
-  lg: 'h-9 gap-1.5 rounded-lg px-2.5',
-  icon: 'size-8 rounded-lg',
+  lg: 'h-10 gap-1.5 rounded-lg px-3 sm:h-9 sm:px-2.5',
+  icon: 'size-9 rounded-lg sm:size-8',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -128,8 +130,8 @@ export interface SelectProps {
 /**
  * 原生 `<select>` + 自绘箭头。
  *
- * 不用自建下拉面板：筛选器里有二十多个，自建面板要处理键盘导航、滚动跟随、
- * 溢出翻转、移动端手势 —— 原生控件这些全部自带，且和原版视觉只差一个箭头。
+ * 用于「选项固定且很少」的筛选器（时间范围、状态、分组）。选项数量不可预知
+ * 或需要搜索时用 `Combobox` —— 那是自建面板，支持搜索、键盘导航与移动端抽屉。
  */
 export function Select({ value, onChange, disabled, className, children, placeholder, ...rest }: SelectProps) {
   const hasValue = value !== undefined && value !== '';
@@ -687,11 +689,11 @@ export function Stat({
   tone?: Tone;
 }) {
   return (
-    <div className="group flex flex-col gap-1.5 rounded-xl bg-card p-4 text-sm shadow-[var(--shadow-card)] ring-1 ring-foreground/5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-pop)]">
-      <div className="text-xs text-muted-foreground">{label}</div>
+    <div className="group flex flex-col gap-1.5 rounded-xl bg-card p-3 text-sm shadow-[var(--shadow-card)] ring-1 ring-foreground/5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-pop)] sm:p-4">
+      <div className="truncate text-[11px] text-muted-foreground sm:text-xs">{label}</div>
       <div
         className={cn(
-          'tabular text-2xl font-semibold leading-none tracking-tight',
+          'tabular text-xl font-semibold leading-none tracking-tight sm:text-2xl',
           tone === 'danger' && 'text-destructive',
           tone === 'success' && 'text-success',
           tone === 'warning' && 'text-warning',
@@ -704,3 +706,11 @@ export function Stat({
     </div>
   );
 }
+
+/* ============================== 下拉选择 ============================== */
+
+/**
+ * 可搜索下拉选择器由 `combobox.tsx` 单独实现（需要 portal 与定位逻辑），
+ * 这里只做统一出口，页面按需 `import { Combobox } from '@/components/ui'`。
+ */
+export { Combobox, type ComboboxOption } from './combobox';

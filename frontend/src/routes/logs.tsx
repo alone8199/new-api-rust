@@ -156,39 +156,48 @@ export function LogsPage({ admin = false }: { admin?: boolean }) {
       />
 
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="stagger mb-3 grid grid-cols-2 gap-2 sm:mb-4 sm:grid-cols-3 sm:gap-3">
         <Stat label="消费额度" value={<span className="tabular">{humanizeNumber(stat?.quota ?? 0)}</span>} />
         <Stat label="请求数" value={<span className="tabular">{stat?.count ?? 0}</span>} />
         <Stat label="平均 RPM" value={<span className="tabular">{(stat?.rpm ?? 0).toFixed(1)}</span>} />
       </div>
 
       <Card className="mb-3">
-        <div className="flex flex-wrap items-center gap-2 p-3">
-        <Select value={range} onChange={(e) => setRange(e.target.value as typeof range)} className="w-32">
-          <option value="today">今天</option>
-          <option value="7d">近 7 天</option>
-          <option value="30d">近 30 天</option>
-          <option value="all">全部</option>
-        </Select>
-        <Select value={type} onChange={(e) => setType(e.target.value)} className="w-32">
-          <option value="">{t('common.all')}</option>
-          {Object.entries(LOG_TYPE)
-            .filter(([k]) => k !== '0')
-            .map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-        </Select>
-        <Input
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          placeholder={`${t('common.model')}…`}
-          className="w-40"
-        />
-        <div className="ml-auto text-xs text-[var(--muted-foreground)]">
-          {list.total !== undefined ? `共 ${list.total} 条` : ''}
-        </div>
+        {/* 窄屏用两列网格：两个选择器并排填满，搜索框独占一行，比固定 w-32 换行更好看 */}
+        <div className="grid grid-cols-2 items-center gap-2 p-3 sm:flex sm:flex-wrap">
+          <Select
+            value={range}
+            onChange={(e) => setRange(e.target.value as typeof range)}
+            className="w-full sm:w-32"
+          >
+            <option value="today">今天</option>
+            <option value="7d">近 7 天</option>
+            <option value="30d">近 30 天</option>
+            <option value="all">全部</option>
+          </Select>
+          <Select
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+            className="w-full sm:w-32"
+          >
+            <option value="">{t('common.all')}</option>
+            {Object.entries(LOG_TYPE)
+              .filter(([k]) => k !== '0')
+              .map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+          </Select>
+          <Input
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            placeholder={`${t('common.model')}…`}
+            className="col-span-2 w-full sm:w-40"
+          />
+          <div className="col-span-2 text-right text-xs text-muted-foreground sm:ml-auto sm:col-span-1 sm:text-left">
+            {list.total !== undefined ? `共 ${list.total} 条` : ''}
+          </div>
         </div>
       </Card>
 

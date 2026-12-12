@@ -13,6 +13,7 @@ import {
   Layers,
   LayoutDashboard,
   LogOut,
+  Menu,
   Moon,
   PanelLeft,
   Radio,
@@ -267,28 +268,32 @@ function SidebarContent({
       <div
         aria-hidden
         className={cn(
-          'pointer-events-none absolute left-2 right-2 z-0 rounded-md bg-muted',
-          animated &&
-            'transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
+          'nav-rail pointer-events-none absolute left-2 right-2 top-0 z-0 rounded-md bg-muted',
+          animated && 'nav-rail-hover',
         )}
         style={{
           height: hoverRect?.height ?? 0,
-          transform: `translateY(${hoverRect?.top ?? 0}px)`,
+          transform: `translate3d(0, ${hoverRect?.top ?? 0}px, 0)`,
           opacity: hoverRect ? 1 : 0,
         }}
       />
 
-      {/* 选中指示块：换页时从旧位置平滑滑到新位置 */}
+      {/*
+        选中指示块：换页时从旧位置平移过去。
+        必须显式 top-0 —— 绝对定位元素不给 top 时会落在「静态位置」，也就是
+        内容盒（padding 之内）的顶端，比 translateY 量到的坐标多出 py-2 的 8px，
+        高亮块会整体下移一条缝。
+        过渡只写 transform：行高恒为 32px，高度参与过渡会每帧触发布局。
+      */}
       <div
         aria-hidden
         className={cn(
-          'pointer-events-none absolute left-2 right-2 z-0 rounded-md bg-sidebar-accent',
-          animated &&
-            'transition-[transform,height,opacity] duration-[460ms] ease-[cubic-bezier(0.32,0.72,0,1)]',
+          'nav-rail pointer-events-none absolute left-2 right-2 top-0 z-0 rounded-md bg-sidebar-accent',
+          animated && 'nav-rail-active',
         )}
         style={{
           height: activeRect?.height ?? 0,
-          transform: `translateY(${activeRect?.top ?? 0}px)`,
+          transform: `translate3d(0, ${activeRect?.top ?? 0}px, 0)`,
           opacity: activeRect ? 1 : 0,
         }}
       >
@@ -427,7 +432,15 @@ function RouteProgress() {
   );
 }
 
-function Topbar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+function Topbar({
+  collapsed,
+  onToggle,
+  mobile,
+}: {
+  collapsed: boolean;
+  onToggle: () => void;
+  mobile?: boolean;
+}) {
   const { t, lang, setLang } = useI18n();
   const { theme, toggle } = useTheme();
   const { isAdmin } = useAuth();
@@ -446,20 +459,20 @@ function Topbar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => v
     // 之前的 backdrop-blur-xl 会让每次滚动都重算一次背景模糊，是卡顿的主要来源。
     <header className="relative z-40 h-[var(--app-header-height)] w-full shrink-0 border-b border-border/60 bg-background">
       <RouteProgress />
-      <div className="flex h-full items-center gap-1.5 px-2 sm:gap-2 sm:px-3">
+      <div className="flex h-full items-center gap-1 px-1.5 sm:gap-2 sm:px-3">
         <Button
           variant="ghost"
           size="icon"
           onClick={onToggle}
-          aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
-          className="size-8 text-muted-foreground"
+          aria-label={mobile ? '打开导航' : collapsed ? '展开侧栏' : '收起侧栏'}
+          className="size-9 shrink-0 text-muted-foreground sm:size-8"
         >
-          <PanelLeft className="size-4" />
+          {mobile ? <Menu className="size-4" /> : <PanelLeft className="size-4" />}
         </Button>
 
         <Brand />
 
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
           {isAdmin && dash && (
             <div className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:flex">
               <Dot tone="success" />
@@ -469,7 +482,7 @@ function Topbar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => v
           <button
             type="button"
             onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}
-            className="h-8 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="h-9 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:h-8"
             title="切换语言 / Switch language"
           >
             {lang === 'zh' ? 'EN' : '中'}
@@ -479,7 +492,7 @@ function Topbar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => v
             size="icon"
             onClick={toggle}
             aria-label="切换主题"
-            className="size-8 text-muted-foreground"
+            className="size-9 text-muted-foreground sm:size-8"
           >
             {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </Button>
@@ -546,6 +559,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-svh w-full flex-col bg-sidebar">
       <Topbar
         collapsed={collapsed}
+        mobile={isMobile}
         onToggle={() => (isMobile ? setMobileOpen(true) : setCollapsed((v) => !v))}
       />
 
@@ -561,9 +575,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {mobileOpen && (
           <div className="fixed inset-0 z-50 md:hidden">
-            <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-            <aside className="animate-in absolute left-0 top-0 flex h-full w-[17rem] flex-col bg-sidebar">
-              <div className="flex h-12 items-center justify-between px-2">
+            {/* 背景单独淡入，抽屉本体从左侧推入：两段独立动画比整块淡入更有「拉出」感 */}
+            <div
+              className="animate-backdrop-in absolute inset-0 bg-black/45"
+              onClick={() => setMobileOpen(false)}
+            />
+            <aside className="animate-drawer-in absolute left-0 top-0 flex h-full w-[min(17rem,84vw)] flex-col border-r border-border bg-sidebar shadow-[var(--shadow-pop)]">
+              <div className="flex h-12 items-center justify-between gap-2 px-2">
                 <Brand />
                 <Button
                   variant="ghost"
@@ -582,7 +600,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:m-2 md:ml-0 md:rounded-xl md:shadow-[var(--shadow-card)] md:ring-1 md:ring-foreground/5">
-            <main className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
+            {/* 底部留白吃掉 iOS 的安全区，否则最后一行按钮会被小白条压住 */}
+            <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-0.5 sm:px-4 sm:pb-4">
               <div
                 key={pathname}
                 className={cn(
@@ -616,14 +635,24 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="shrink-0 pb-2.5 pt-3 sm:pb-3 sm:pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:gap-x-4">
+    <div className="shrink-0 pb-2 pt-2.5 sm:pb-3 sm:pt-4">
+      {/*
+        窄屏把操作区折到标题下方：挤在同一行会把标题和说明压成两行小字，
+        而搜索框/新建按钮本来就更适合独占一行。
+      */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-bold tracking-tight sm:text-lg">{title}</h2>
-          {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+          <h2 className="truncate text-[15px] font-bold tracking-tight sm:text-lg">{title}</h2>
+          {description && (
+            <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
+              {description}
+            </p>
+          )}
         </div>
         {actions && (
-          <div className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>
+          <div className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+            {actions}
+          </div>
         )}
       </div>
     </div>

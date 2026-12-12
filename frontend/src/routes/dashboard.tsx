@@ -55,7 +55,7 @@ export function DashboardPage() {
       />
 
 
-      <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <Stat
           label={t('dash.quota')}
           value={<span className="tabular">{humanizeNumber(user?.quota ?? 0)}</span>}

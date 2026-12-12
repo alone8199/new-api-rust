@@ -90,7 +90,8 @@ export function DataTable<T extends Record<string, any>>({
         className,
       )}
     >
-      <div className="relative w-full overflow-x-auto">
+      {/* 宽屏：标准表格，横向可滚（列多时比压缩列宽更好读） */}
+      <div className="relative hidden w-full overflow-x-auto overscroll-x-contain md:block">
         <table className="w-full min-w-[44rem] caption-bottom text-sm tabular-nums">
           <thead className="[&_tr]:border-b">
             <tr className="border-b bg-[var(--table-header)]">
@@ -185,20 +186,74 @@ export function DataTable<T extends Record<string, any>>({
               })}
           </tbody>
         </table>
-
-        {!loading && (rows ?? []).length === 0 && (
-          <Empty title={emptyTitle ?? t('common.empty')} description={emptyDescription} action={emptyAction} />
-        )}
       </div>
 
+      {/*
+        窄屏：把每一行拆成一张卡片。
+        手机上没有「扫视一行」的余裕，横向滚动表头早就滚出视野了，
+        纵向卡片让每行的关键信息一次看全。
+        第一列当标题，其余可见列排成「标签 : 值」，操作区固定在右上角。
+      */}
+      <div className="stagger space-y-2 p-2 md:hidden">
+        {loading &&
+          Array.from({ length: 3 }).map((_, i) => (
+            <div key={`msk-${i}`} className="rounded-lg border border-border/70 p-3">
+              <Skeleton className="h-4 w-1/2" />
+              <div className="mt-3 space-y-2">
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-4/5" />
+              </div>
+            </div>
+          ))}
+
+        {!loading &&
+          (rows ?? []).map((row) => {
+            const key = Number(rowKey(row));
+            const [head, ...rest] = columns;
+            const detail = rest.filter((c) => !c.hideOnMobile);
+            return (
+              <div
+                key={key}
+                className="rounded-lg border border-border/70 bg-card p-3 shadow-[var(--shadow-card)]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 text-sm font-medium">
+                    {head?.cell ? head.cell(row) : head ? String((row as Record<string, unknown>)[head.key] ?? '') : null}
+                  </div>
+                  {actions && (
+                    <div className="flex shrink-0 items-center gap-1">{actions(row)}</div>
+                  )}
+                </div>
+
+                {detail.length > 0 && (
+                  <dl className="mt-2 space-y-1.5 border-t border-border/60 pt-2 text-xs">
+                    {detail.map((c) => (
+                      <div key={c.key} className="flex items-start justify-between gap-3">
+                        <dt className="shrink-0 text-muted-foreground">{c.header}</dt>
+                        <dd className="min-w-0 break-words text-right">
+                          {c.cell ? c.cell(row) : String((row as Record<string, unknown>)[c.key] ?? '')}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </div>
+            );
+          })}
+      </div>
+
+      {!loading && (rows ?? []).length === 0 && (
+        <Empty title={emptyTitle ?? t('common.empty')} description={emptyDescription} action={emptyAction} />
+      )}
+
       {total !== undefined && total > 0 && onPageChange && (
-        <div className="flex items-center justify-between gap-3 border-t px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between gap-3 border-t border-border/70 px-3 py-2 text-xs text-muted-foreground">
           <span className="tabular">{t('common.total', { n: total })}</span>
           <div className="flex items-center gap-1">
             <Button
               variant="ghost"
               size="icon"
-              className="size-7"
+              className="size-8 sm:size-7"
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
               aria-label="上一页"
@@ -211,7 +266,7 @@ export function DataTable<T extends Record<string, any>>({
             <Button
               variant="ghost"
               size="icon"
-              className="size-7"
+              className="size-8 sm:size-7"
               disabled={page >= pageCount}
               onClick={() => onPageChange(page + 1)}
               aria-label="下一页"

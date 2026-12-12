@@ -111,7 +111,7 @@
 @keyframes nac-slide-in-left {
   from {
     opacity: 0;
-    transform: translate3d(-12px, 0, 0);
+    transform: translate3d(-8px, 0, 0);
   }
   to {
     opacity: 1;
@@ -124,7 +124,7 @@
 @keyframes nac-page-from-right {
   from {
     opacity: 0;
-    transform: translate3d(12px, 0, 0);
+    transform: translate3d(8px, 0, 0);
   }
   to {
     opacity: 1;
@@ -135,11 +135,87 @@
 @keyframes nac-page-from-left {
   from {
     opacity: 0;
-    transform: translate3d(-12px, 0, 0);
+    transform: translate3d(-8px, 0, 0);
   }
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* 浮层：向上展开（下方空间不足时翻转）与退场 */
+@keyframes nac-pop-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-100% + 6px)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-100%) scale(1);
+  }
+}
+
+@keyframes nac-pop-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97) translateY(-2px);
+  }
+}
+
+@keyframes nac-pop-out-up {
+  from {
+    opacity: 1;
+    transform: translateY(-100%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(-100% + 4px)) scale(0.97);
+  }
+}
+
+/* 移动端底部抽屉 */
+@keyframes nac-sheet-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nac-sheet-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 16%, 0);
+  }
+}
+
+/* 侧栏抽屉：整块从左侧推入，而不是淡入 */
+@keyframes nac-drawer-in {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes nac-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -185,6 +261,71 @@
   animation: nac-slide-in-left 300ms var(--ease-slide) both;
 }
 
+/* 浮动层：普通向下展开 / 向上翻转 / 退场 */
+.animate-pop-up {
+  animation: nac-pop-in-up 200ms var(--ease-soft) both;
+  transform-origin: bottom center;
+}
+.animate-pop-out {
+  animation: nac-pop-out 150ms var(--ease-soft) both;
+  transform-origin: top center;
+  pointer-events: none;
+}
+/* 向上翻转的面板要单独一套退场：否则 keyframe 末态没带 -100%，面板会“掉”回下方 */
+.animate-pop-out-up {
+  animation: nac-pop-out-up 150ms var(--ease-soft) both;
+  transform-origin: bottom center;
+  pointer-events: none;
+}
+
+/* 底部抽屉（窄屏下拉） */
+.animate-sheet-in {
+  animation: nac-sheet-in 300ms var(--ease-slide) both;
+  will-change: transform;
+}
+.animate-sheet-out {
+  animation: nac-sheet-out 180ms var(--ease-soft) both;
+  pointer-events: none;
+}
+
+.animate-fade-in {
+  animation: nac-fade-in 200ms var(--ease-soft) both;
+}
+.animate-fade-out {
+  animation: nac-fade-in 160ms var(--ease-soft) reverse both;
+  pointer-events: none;
+}
+
+/* 移动端侧栏抽屉：位移走合成层，背景单独淡入 */
+.animate-drawer-in {
+  animation: nac-drawer-in 340ms var(--ease-slide) both;
+  will-change: transform;
+}
+.animate-backdrop-in {
+  animation: nac-backdrop-in 240ms var(--ease-soft) both;
+}
+
+/*
+ * 导航指示块（侧栏高亮 / 悬停跟随 / 下拉列表高亮）。
+ * 只过渡 transform —— 行高恒为 32px，高度变了会触发重排，那正是「不顺」的根源。
+ * will-change 让浏览器提前把它提到独立合成层，动画期间不必重新分层。
+ */
+.nav-rail {
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.nav-rail-active {
+  transition:
+    transform 340ms var(--ease-slide),
+    opacity 140ms var(--ease-soft);
+}
+.nav-rail-hover {
+  transition:
+    transform 220ms var(--ease-slide),
+    opacity 140ms var(--ease-soft);
+}
+
+
 /*
  * 逐项错峰：给直接子元素按序加 animation-delay。
  * 步长刻意压到 20ms —— 太大会让列表尾部姗姗来迟，观感「卡」而不「顺」。
@@ -224,12 +365,14 @@
   animation: nac-fade-in 240ms var(--ease-soft) both;
 }
 
-/* 方向感知的页面切换：dir = next / prev，由 AppShell 按导航顺序算出 */
+/* 方向感知的页面切换：dir = next / prev，由 AppShell 按导航顺序算出。
+   刻意不加 will-change：这一层装着整页表格，常驻合成层反而会拖慢滚动，
+   浏览器在 animation 期间会自动提层，已经够用。 */
 .page-enter-next {
-  animation: nac-page-from-right 380ms var(--ease-slide) both;
+  animation: nac-page-from-right 300ms var(--ease-slide) both;
 }
 .page-enter-prev {
-  animation: nac-page-from-left 380ms var(--ease-slide) both;
+  animation: nac-page-from-left 300ms var(--ease-slide) both;
 }
 
 /* 品牌渐变文字 / 背景 */

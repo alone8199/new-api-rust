@@ -4,7 +4,7 @@ import { Send, Square, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { PageHeader } from '@/components/layout/AppShell';
-import { Button, Card, CardBody, CardHeader, Field, Input, Select, Switch, Textarea } from '@/components/ui';
+import { Button, Card, CardBody, CardHeader, Combobox, Field, Input, Switch, Textarea } from '@/components/ui';
 import type { Paged } from '@/lib/types';
 
 interface Message {
@@ -140,8 +140,8 @@ export function PlaygroundPage() {
     <>
       <PageHeader title={t('nav.playground')} description={t('playground.hint')} />
 
-
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* 桌面端左右分栏、结果卡吸顶跟随滚动；窄屏单列堆叠，先填参数再看结果 */}
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2 lg:items-start">
         <Card>
           <CardHeader title="请求" />
           <CardBody className="space-y-3.5">
@@ -154,15 +154,20 @@ export function PlaygroundPage() {
               />
             </Field>
 
-            <Field label={t('common.model')}>
-              <Select value={model} onChange={(e) => setModel(e.target.value)}>
-                <option value="">请选择</option>
-                {models?.items.map((m) => (
-                  <option key={m.model_name} value={m.model_name}>
-                    {m.model_name}
-                  </option>
-                ))}
-              </Select>
+            <Field
+              label={t('common.model')}
+              hint={models ? `共 ${models.items.length} 个可用` : undefined}
+            >
+              <Combobox
+                value={model}
+                onChange={setModel}
+                options={(models?.items ?? []).map((m) => ({ value: m.model_name, label: m.model_name }))}
+                placeholder="请选择模型"
+                searchPlaceholder="搜索模型名称…"
+                emptyText="没有匹配的模型"
+                loading={!models}
+                aria-label={t('common.model')}
+              />
             </Field>
 
             <Field label={t('playground.system')} hint="可选">
@@ -175,15 +180,27 @@ export function PlaygroundPage() {
             </Field>
 
             <Field label={t('playground.user')}>
-              <Textarea rows={5} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+              <Textarea
+                rows={4}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  // ⌘/Ctrl + Enter 直接发送，长提示词写完不用回去够按钮
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !running) {
+                    e.preventDefault();
+                    void send();
+                  }
+                }}
+                className="sm:min-h-28"
+              />
             </Field>
 
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm">
+            <div className="flex flex-col gap-2.5 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <label className="flex min-h-9 items-center gap-2 text-sm">
                 <Switch checked={stream} onChange={setStream} />
                 {t('playground.stream')}
               </label>
-              <div className="flex gap-2">
+              <div className="flex gap-2 [&>button]:h-9 [&>button]:flex-1 sm:[&>button]:h-8 sm:[&>button]:flex-none">
                 {running ? (
                   <Button variant="outline" onClick={() => abortRef.current?.abort()}>
                     <Square className="size-3.5" />
@@ -200,7 +217,7 @@ export function PlaygroundPage() {
           </CardBody>
         </Card>
 
-        <Card className="flex flex-col">
+        <Card className="flex flex-col lg:sticky lg:top-2">
           <CardHeader
             title={t('playground.result')}
             actions={
@@ -210,11 +227,11 @@ export function PlaygroundPage() {
             }
           />
           <CardBody className="flex-1">
-            <pre className="min-h-72 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">
-              {output || <span className="text-[var(--muted-foreground)]">响应会显示在这里</span>}
+            <pre className="min-h-[13rem] whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed sm:min-h-72 sm:text-xs">
+              {output || <span className="text-muted-foreground">响应会显示在这里</span>}
             </pre>
             {usage && (
-              <p className="mt-3 border-t border-[var(--border)] pt-2 text-xs text-[var(--muted-foreground)]">
+              <p className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
                 prompt {usage.prompt} · completion {usage.completion} · total{' '}
                 {usage.prompt + usage.completion}
               </p>
