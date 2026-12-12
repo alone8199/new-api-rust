@@ -2,6 +2,8 @@
 rust-backend/target/
 frontend/dist/
 frontend/node_modules/
+frontend/storybook-static/
+frontend/*.tsbuildinfo
 _archive/
 _analysis/
 

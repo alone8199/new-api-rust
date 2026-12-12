@@ -1,0 +1,89 @@
+/*
+ * 全局基础样式。
+ *
+ * 只有一层：`base`。样式分层（`@layer`）在这里没有存在的必要 —— 整套 UI
+ * 用的是 Tailwind + 自有组件，没有任何第三方组件库的 CSS 需要被压住。
+ * 组件样式全部写在组件的类名里，颜色一律取自 theme.css 的语义变量。
+ */
+@import 'tailwindcss';
+@import './theme.css';
+
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  html {
+    overflow-x: hidden;
+    font-family: var(--font-sans);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 数字对齐：额度、延迟这些列必须等宽，否则扫视时会跳 */
+  .tabular,
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 焦点可见性：键盘用户必须看得见焦点，但输入类控件不画外圈 ——
+     它们已经用描边变色 + 内阴影表达聚焦，再叠一圈会显成报错态。 */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
+  }
+}
+
+/* 滚动条：默认样式在暗色下极丑 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+  background-clip: content-box;
+}
+
+@keyframes nac-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-in {
+  animation: nac-fade-in 160ms ease-out;
+}

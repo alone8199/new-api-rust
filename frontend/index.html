@@ -1,41 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="google" content="notranslate" />
-
-    <!-- Primary Meta Tags -->
+    <meta name="color-scheme" content="light dark" />
     <title>New API</title>
-    <meta name="title" content="New API" />
-    <meta
-      name="description"
-      content="Unified AI API gateway and admin dashboard."
-    />
-
-    <meta name="theme-color" content="#fff" />
-    <!-- Resolve the theme before first paint so the page never flashes light
-         and one-shot detectors (e.g. Dark Reader) see the real theme.
-         Keep in sync with ThemeProvider and THEME_STORAGE_KEYS.mode. -->
-    <script>
-      ;(function () {
-        var theme = 'system'
-        try {
-          theme = localStorage.getItem('newapi:theme:v1:mode') || 'system'
-        } catch (e) {}
-        if (theme !== 'dark' && theme !== 'light') {
-          theme = window.matchMedia('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light'
-        }
-        document.documentElement.classList.add(theme)
-      })()
-    </script>
-    <!--umami-->
-    <!--Google Analytics-->
   </head>
-
   <body>
-    <div id="root" translate="no" class="notranslate"></div>
+    <div id="root"></div>
+    <script>
+      // 首屏防闪烁：主题在 JS 加载后才知道，这里先按 localStorage / 系统偏好定一次。
+      // 必须和 ThemeProvider 的判定逻辑一致，否则会出现「闪一下再切回去」。
+      (function () {
+        try {
+          var saved = localStorage.getItem('nac.theme') || 'system';
+          var dark =
+            saved === 'dark' ||
+            (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,102 +1,87 @@
-/*
-Copyright (C) 2023-2026 QuantumNous
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU Affero General Public License for more details.
-
-You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-For commercial licensing, please contact support@quantumnous.com
-*/
-import { type ClassValue, clsx } from 'clsx'
-import { twMerge } from 'tailwind-merge'
+/** 类名合并：tailwind-merge 保证「后写的类覆盖先写的」，避免 cn('p-2','p-4') 产生随机结果。 */
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return twMerge(clsx(inputs));
 }
 
-export function sleep(ms: number = 1000) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+export function formatNumber(n: number, digits = 0): string {
+  return n.toLocaleString('zh-CN', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
 }
 
-/**
- * 清理 CSS 变量名，替换特殊字符
- * 用于将模型名称（如 gpt-3.5-turbo）转换为有效的 CSS 变量名（gpt-3-5-turbo）
- * @param name - 原始名称
- * @returns 清理后的 CSS 变量名
- */
-export function sanitizeCssVariableName(name: string): string {
-  // 将点号、空格、斜杠替换为连字符
-  // 移除其他不允许在 CSS 变量名中的特殊字符
-  return name.replace(/[.\s/]/g, '-').replace(/[^\w-]/g, '')
-}
-
-/**
- * Generates page numbers for pagination with ellipsis
- * @param currentPage - Current page number (1-based)
- * @param totalPages - Total number of pages
- * @returns Array of page numbers and ellipsis strings
- *
- * Examples:
- * - Small dataset (≤4 pages): [1, 2, 3, 4]
- * - Near beginning: [1, 2, '...', 10]
- * - In middle: [1, '...', 5, '...', 10]
- * - Near end: [1, '...', 9, 10]
- */
-export function getPageNumbers(currentPage: number, totalPages: number) {
-  const maxVisiblePages = 4
-  const rangeWithDots = []
-
-  if (totalPages <= maxVisiblePages) {
-    for (let i = 1; i <= totalPages; i++) {
-      rangeWithDots.push(i)
-    }
-  } else {
-    rangeWithDots.push(1)
-
-    if (currentPage <= 2) {
-      rangeWithDots.push(2)
-      rangeWithDots.push('...', totalPages)
-    } else if (currentPage >= totalPages - 1) {
-      rangeWithDots.push('...')
-      rangeWithDots.push(totalPages - 1, totalPages)
-    } else {
-      rangeWithDots.push('...')
-      rangeWithDots.push(currentPage)
-      rangeWithDots.push('...', totalPages)
-    }
+/** 大数字缩写，与后端 `humanize_number` 同一套规则，保证前后端显示一致。 */
+export function humanizeNumber(n: number): string {
+  const units: Array<[number, string]> = [
+    [1e12, 'T'],
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'K'],
+  ];
+  for (const [div, suffix] of units) {
+    if (Math.abs(n) >= div) return `${(n / div).toFixed(2)}${suffix}`;
   }
-
-  return rangeWithDots
+  return n.toFixed(0);
 }
 
-/**
- * Truncate text to a maximum length with ellipsis
- */
-export function truncateText(text: string, maxLength: number): string {
-  if (!text || text.length <= maxLength) return text
-  return text.slice(0, maxLength) + '...'
+/** quota → 美元。500000 quota = $1（默认配额单位）。 */
+export function quotaToUsd(quota: number, perUnit = 500_000): string {
+  return (quota / perUnit).toFixed(4);
 }
 
-/**
- * Try to parse and pretty-print JSON, fallback to original text if invalid
- * @param text - Text that might be JSON
- * @returns Pretty-printed JSON or original text
- */
-export function tryPrettyJson(text: string): string {
-  const raw = (text ?? '').toString().trim()
-  if (!raw) return ''
+export function formatTime(ts: number): string {
+  if (!ts) return '-';
+  const d = new Date(ts * 1000);
+  const pad = (v: number) => String(v).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function formatRelative(ts: number): string {
+  if (!ts) return '-';
+  const diff = Math.floor(Date.now() / 1000) - ts;
+  if (diff < 60) return '刚刚';
+  if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`;
+  if (diff < 86400 * 30) return `${Math.floor(diff / 86400)} 天前`;
+  return formatTime(ts);
+}
+
+export function formatDuration(secs: number): string {
+  if (secs < 60) return `${secs.toFixed(0)}s`;
+  if (secs < 3600) return `${Math.floor(secs / 60)}m ${Math.floor(secs % 60)}s`;
+  if (secs < 86400) return `${Math.floor(secs / 3600)}h ${Math.floor((secs % 3600) / 60)}m`;
+  return `${Math.floor(secs / 86400)}d ${Math.floor((secs % 86400) / 3600)}h`;
+}
+
+export function maskKey(key: string): string {
+  if (key.length <= 8) return '*'.repeat(key.length);
+  return `${key.slice(0, 4)}${'*'.repeat(Math.min(key.length - 8, 12))}${key.slice(-4)}`;
+}
+
+/** 复制到剪贴板，返回是否成功（http 环境下 navigator.clipboard 可能不可用）。 */
+export async function copyText(text: string): Promise<boolean> {
   try {
-    return JSON.stringify(JSON.parse(raw), null, 2)
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
   } catch {
-    return raw
+    /* 落到下面的兜底 */
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
   }
 }
