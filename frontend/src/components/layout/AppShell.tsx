@@ -153,15 +153,19 @@ function NavLink({
       onClick={onNavigate}
       title={collapsed ? t(item.labelKey) : undefined}
       className={cn(
-        'flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors',
+        'group relative flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-all duration-200',
         '[&>svg]:size-4 [&>svg]:shrink-0',
         collapsed && 'justify-center px-0',
         active
           ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
-          : 'text-foreground/80 hover:bg-muted hover:text-foreground',
+          : 'text-foreground/80 hover:translate-x-0.5 hover:bg-muted hover:text-foreground',
       )}
     >
-      <Icon />
+      {/* 选中态左侧渐变指示条，随导航切换滑入 */}
+      {active && (
+        <span className="animate-in absolute -left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-brand" />
+      )}
+      <Icon className={cn('transition-transform duration-200', active && 'scale-110')} />
       {!collapsed && <span className="truncate">{t(item.labelKey)}</span>}
     </Link>
   );
@@ -207,11 +211,11 @@ function SidebarContent({
 function Brand() {
   const { t } = useI18n();
   return (
-    <Link to="/dashboard" className="flex min-w-0 items-center gap-2 hover:opacity-80">
-      <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground">
+    <Link to="/dashboard" className="group flex min-w-0 items-center gap-2 transition-opacity hover:opacity-90">
+      <div className="brand-glow flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-brand text-[11px] font-bold text-white transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-105">
         N
       </div>
-      <span className="truncate text-sm font-medium">{t('app.name')}</span>
+      <span className="text-gradient truncate text-sm font-bold tracking-tight">{t('app.name')}</span>
     </Link>
   );
 }
@@ -281,6 +285,34 @@ function UserMenu() {
   );
 }
 
+/** 顶栏细进度条：路由切换/数据加载时给一个「正在准备」的视觉反馈。 */
+function RouteProgress() {
+  const status = useRouterState({ select: (s) => s.status });
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (status === 'pending') {
+      setVisible(true);
+      return;
+    }
+    // 完成后稍等再淡出，避免一闪而过
+    const id = window.setTimeout(() => setVisible(false), 180);
+    return () => window.clearTimeout(id);
+  }, [status]);
+
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-50 h-0.5 overflow-hidden">
+      <div
+        className={cn(
+          'bg-brand h-full w-1/3 rounded-full transition-all duration-500 ease-out',
+          visible ? 'translate-x-0 opacity-100' : '-translate-x-full opacity-0',
+          status === 'pending' && 'animate-[nac-shimmer_1.2s_linear_infinite]',
+        )}
+      />
+    </div>
+  );
+}
+
 function Topbar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { t, lang, setLang } = useI18n();
   const { theme, toggle } = useTheme();
@@ -296,7 +328,8 @@ function Topbar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => v
   });
 
   return (
-    <header className="sticky top-0 z-40 h-[var(--app-header-height)] w-full shrink-0 bg-transparent">
+    <header className="sticky top-0 z-40 h-[var(--app-header-height)] w-full shrink-0 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+      <RouteProgress />
       <div className="flex h-full items-center gap-1.5 px-2 sm:gap-2 sm:px-3">
         <Button
           variant="ghost"
@@ -410,8 +443,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:m-2 md:ml-0 md:rounded-xl md:shadow-sm">
-            <main className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1 sm:px-4 sm:pb-4">{children}</main>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:m-2 md:ml-0 md:rounded-xl md:shadow-[var(--shadow-card)] md:ring-1 md:ring-foreground/5">
+            <main className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
+              <div key={pathname} className="page-enter">
+                {children}
+              </div>
+            </main>
           </div>
         </div>
       </div>

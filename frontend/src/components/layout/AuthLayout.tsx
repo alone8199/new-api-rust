@@ -7,9 +7,8 @@ import { useI18n } from '@/lib/i18n';
 /**
  * 未登录页面（登录 / 注册）的外壳。
  *
- * 结构与原版 `features/auth/auth-layout.tsx` 一致：整屏留白，左上角一个
- * 「图标 + 站名」的返回首页入口，内容居中一列 480px。没有左右分栏、没有
- * 渐变装饰 —— 原版登录页就是一张白纸，任何额外装饰都会让它一眼不像。
+ * Aurora 自研视觉：柔和渐变背景 + 两团缓慢漂移的光斑 + 居中的悬浮玻璃卡片。
+ * 与原版「一张白纸」的登录页刻意区分，作为整套新视觉语言的门面。
  */
 export function AuthLayout({
   children,
@@ -26,15 +25,39 @@ export function AuthLayout({
   const { t, lang, setLang } = useI18n();
 
   return (
-    <div className="relative grid h-svh max-w-none">
+    <div className="relative grid h-svh max-w-none overflow-hidden bg-[var(--background)]">
+      {/* Aurora 光斑：两团缓慢漂移的柔和渐变 */}
+      <div
+        aria-hidden
+        className="aurora-blob pointer-events-none absolute -left-24 -top-24 size-[32rem] rounded-full opacity-60 blur-3xl"
+        style={{ background: 'radial-gradient(circle, color-mix(in oklab, var(--brand-glow) 45%, transparent), transparent 70%)' }}
+      />
+      <div
+        aria-hidden
+        className="aurora-blob pointer-events-none absolute -bottom-32 -right-24 size-[34rem] rounded-full opacity-50 blur-3xl"
+        style={{
+          background: 'radial-gradient(circle, color-mix(in oklab, var(--chart-3) 40%, transparent), transparent 70%)',
+          animationDelay: '-6s',
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.4] dark:opacity-[0.15]"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0)',
+          backgroundSize: '26px 26px',
+        }}
+      />
+
       <Link
         to="/login"
-        className="absolute left-4 top-4 z-10 flex items-center gap-2 transition-opacity hover:opacity-80 sm:left-8 sm:top-8"
+        className="absolute left-4 top-4 z-10 flex items-center gap-2 transition-transform hover:-translate-y-0.5 sm:left-8 sm:top-8"
       >
-        <span className="flex size-8 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground">
+        <span className="brand-glow flex size-9 items-center justify-center rounded-[10px] bg-brand text-base font-bold text-white shadow-lg">
           N
         </span>
-        <span className="text-xl font-medium">{t('app.name')}</span>
+        <span className="text-gradient text-xl font-bold tracking-tight">{t('app.name')}</span>
       </Link>
 
       <div className="absolute right-4 top-4 z-10 flex items-center gap-1 sm:right-8 sm:top-8">
@@ -56,13 +79,13 @@ export function AuthLayout({
       </div>
 
       <div className="flex items-center pt-16 sm:pt-0">
-        <div className="mx-auto flex w-full flex-col justify-center space-y-2 px-4 py-8 sm:w-[480px] sm:p-8">
-          <div className="flex flex-col gap-1">
+        <div className="animate-pop relative z-10 mx-auto flex w-full flex-col justify-center space-y-2 rounded-2xl border border-border/70 bg-card/85 px-5 py-8 shadow-[var(--shadow-pop)] backdrop-blur-xl sm:w-[440px] sm:px-8 sm:py-10">
+          <div className="mb-2 flex flex-col gap-1.5">
             <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
             {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
           </div>
           {children}
-          {footer && <div className="text-center text-sm text-muted-foreground">{footer}</div>}
+          {footer && <div className="mt-2 text-center text-sm text-muted-foreground">{footer}</div>}
         </div>
       </div>
     </div>

@@ -36,10 +36,11 @@ type Size = 'sm' | 'md' | 'lg' | 'icon';
 
 /** 与 buttonVariants 一一对应，顺序也保持一致，方便和原版比对 */
 const BUTTON_VARIANT: Record<Variant, string> = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
+  primary:
+    'bg-brand text-white brand-glow hover:brightness-110 hover:shadow-[0_6px_20px_-4px_var(--brand-glow)] active:brightness-95',
   secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
   outline:
-    'border-border bg-background hover:bg-muted hover:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50',
+    'border-border bg-background hover:border-primary/40 hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50',
   ghost: 'hover:bg-muted hover:text-foreground',
   destructive: 'bg-destructive/10 text-destructive hover:bg-destructive/20',
   link: 'text-primary underline-offset-4 hover:underline',
@@ -73,9 +74,9 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border border-transparent text-sm font-medium transition-all',
+        'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border border-transparent text-sm font-medium transition-all duration-200',
         'outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
-        'active:translate-y-px disabled:pointer-events-none disabled:opacity-50',
+        'hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
         '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
         BUTTON_VARIANT[variant],
         BUTTON_SIZE[size],
@@ -343,7 +344,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 rounded-xl bg-card py-4 text-sm text-card-foreground ring-1 ring-foreground/10',
+        'flex flex-col gap-3 rounded-xl bg-card py-4 text-sm text-card-foreground shadow-[var(--shadow-card)] ring-1 ring-foreground/5 transition-shadow duration-300 hover:shadow-[var(--shadow-pop)]',
         className,
       )}
       {...rest}
@@ -464,14 +465,14 @@ export function Dialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px]" onClick={onClose} aria-hidden />
+      <div className="animate-in absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
         className={cn(
-          'animate-in relative grid w-full max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none',
+          'animate-pop relative grid w-full max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto rounded-xl bg-popover p-4 text-sm text-popover-foreground shadow-[var(--shadow-pop)] ring-1 ring-foreground/10 outline-none',
           DIALOG_WIDTH[width],
         )}
       >
@@ -549,7 +550,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={it.id}
             role="status"
             className={cn(
-              'animate-in pointer-events-auto flex max-w-md items-center gap-2 rounded-lg border px-3 py-2 text-sm shadow-md',
+              'animate-pop pointer-events-auto flex max-w-md items-center gap-2 rounded-lg border px-3 py-2 text-sm shadow-[var(--shadow-pop)]',
               TOAST_TONE[it.tone],
             )}
           >
@@ -615,7 +616,7 @@ export function Tabs<T extends string>({
 /* ============================== 辅助展示 ============================== */
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn('animate-pulse rounded-md bg-[var(--skeleton-base)]', className)} />;
+  return <div aria-hidden className={cn('skeleton-shimmer rounded-md', className)} />;
 }
 
 export function Empty({
@@ -649,7 +650,7 @@ export function Stat({
   tone?: Tone;
 }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10">
+    <div className="group flex flex-col gap-1.5 rounded-xl bg-card p-4 text-sm shadow-[var(--shadow-card)] ring-1 ring-foreground/5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-pop)]">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div
         className={cn(

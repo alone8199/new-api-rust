@@ -24,3 +24,4 @@ _analysis/
 .env.*
 *.pem
 .cloudstudio
+backups/

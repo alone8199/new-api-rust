@@ -1,9 +1,10 @@
 /*
- * 全局基础样式。
+ * 全局样式 + Aurora 动效系统。
  *
- * 只有一层：`base`。样式分层（`@layer`）在这里没有存在的必要 —— 整套 UI
- * 用的是 Tailwind + 自有组件，没有任何第三方组件库的 CSS 需要被压住。
- * 组件样式全部写在组件的类名里，颜色一律取自 theme.css 的语义变量。
+ * 动效原则： entrance 用「淡入 + 轻微上浮」，时长克制（180–420ms），
+ * 缓动统一用 --ease-soft（cubic-bezier(0.22,1,0.36,1)），避免弹跳。
+ * 所有会一次性出现大量内容的地方（列表、卡片网格）都用 .stagger 做
+ * 逐项错峰入场 —— 这是「不要突然闪出一大片」的关键。
  */
 @import 'tailwindcss';
 @import './theme.css';
@@ -19,6 +20,8 @@
   html {
     overflow-x: hidden;
     font-family: var(--font-sans);
+    /* 主题切换时颜色和阴影平滑过渡，避免硬闪 */
+    transition: background-color 240ms var(--ease-soft), color 240ms var(--ease-soft);
   }
 
   html,
@@ -41,8 +44,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 焦点可见性：键盘用户必须看得见焦点，但输入类控件不画外圈 ——
-     它们已经用描边变色 + 内阴影表达聚焦，再叠一圈会显成报错态。 */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -74,16 +75,166 @@
   background-clip: content-box;
 }
 
-@keyframes nac-fade-in {
+/* ============================== 关键帧 ============================== */
+
+@keyframes nac-fade-up {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translate3d(0, 10px, 0) scale(0.99);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
+
+@keyframes nac-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nac-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nac-slide-in-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nac-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes nac-aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -4%, 0) scale(1.08);
+  }
+}
+
+@keyframes nac-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============================== 动效工具类 ============================== */
+
+/* 通用入场：淡入 + 上浮 */
 .animate-in {
-  animation: nac-fade-in 160ms ease-out;
+  animation: nac-fade-up 260ms var(--ease-soft) both;
+}
+
+/* 弹层入场：缩放 + 上浮，用于 Dialog / Toast / 下拉 */
+.animate-pop {
+  animation: nac-pop-in 220ms var(--ease-soft) both;
+}
+
+/* 侧栏抽屉入场 */
+.animate-slide-left {
+  animation: nac-slide-in-left 240ms var(--ease-soft) both;
+}
+
+/*
+ * 逐项错峰：给直接子元素按序加 animation-delay。
+ * 前 12 项覆盖绝大多数列表/卡片网格；超出的项统一在末尾延时。
+ */
+.stagger > * {
+  animation: nac-fade-up 340ms var(--ease-soft) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 30ms; }
+.stagger > *:nth-child(2) { animation-delay: 60ms; }
+.stagger > *:nth-child(3) { animation-delay: 90ms; }
+.stagger > *:nth-child(4) { animation-delay: 120ms; }
+.stagger > *:nth-child(5) { animation-delay: 150ms; }
+.stagger > *:nth-child(6) { animation-delay: 180ms; }
+.stagger > *:nth-child(7) { animation-delay: 210ms; }
+.stagger > *:nth-child(8) { animation-delay: 240ms; }
+.stagger > *:nth-child(9) { animation-delay: 270ms; }
+.stagger > *:nth-child(10) { animation-delay: 300ms; }
+.stagger > *:nth-child(11) { animation-delay: 330ms; }
+.stagger > *:nth-child(12) { animation-delay: 360ms; }
+.stagger > *:nth-child(n + 13) { animation-delay: 390ms; }
+
+/* 骨架屏流光：替代生硬的 animate-pulse */
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    var(--skeleton-base) 20%,
+    var(--skeleton-highlight) 42%,
+    var(--skeleton-base) 64%
+  );
+  background-size: 200% 100%;
+  animation: nac-shimmer 1.5s linear infinite;
+}
+
+/* 页面容器：路由切换时的整页淡入 */
+.page-enter {
+  animation: nac-fade-in 220ms var(--ease-soft) both;
+}
+
+/* 品牌渐变文字 / 背景 */
+.text-gradient {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 品牌渐变实心背景。Tailwind 4 的 bg-[var(--x)] 会把渐变当作 background-color
+   解析而失效，这里用原生类明确走 background-image。 */
+.bg-brand {
+  background-image: var(--brand-gradient);
+}
+
+/* 品牌徽标：柔和辉光 */
+.brand-glow {
+  box-shadow: 0 4px 14px -3px color-mix(in oklab, var(--brand-glow) 55%, transparent);
+}
+
+/* 缓慢漂移的装饰光斑（登录页 / 空状态） */
+.aurora-blob {
+  animation: nac-aurora-drift 12s ease-in-out infinite;
+}
+
+.spin-slow {
+  animation: nac-spin 900ms linear infinite;
+}
+
+/* ============================== 无障碍：尊重减少动效偏好 ============================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

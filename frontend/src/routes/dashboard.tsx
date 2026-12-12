@@ -55,7 +55,7 @@ export function DashboardPage() {
       />
 
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           label={t('dash.quota')}
           value={<span className="tabular">{humanizeNumber(user?.quota ?? 0)}</span>}
@@ -79,7 +79,7 @@ export function DashboardPage() {
         />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="stagger mt-4 grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader
             title={t('dash.recent_logs')}

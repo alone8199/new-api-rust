@@ -86,7 +86,7 @@ export function DataTable<T extends Record<string, any>>({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10',
+        'overflow-hidden rounded-xl bg-card text-card-foreground shadow-[var(--shadow-card)] ring-1 ring-foreground/5',
         className,
       )}
     >
@@ -126,7 +126,7 @@ export function DataTable<T extends Record<string, any>>({
               )}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="stagger">
             {loading &&
               Array.from({ length: 4 }).map((_, i) => (
                 <tr key={`sk-${i}`} className="border-b">
