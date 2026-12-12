@@ -217,7 +217,7 @@ export function PlaygroundPage() {
           </CardBody>
         </Card>
 
-        <Card className="flex flex-col lg:sticky lg:top-2">
+        <Card className="flex flex-col lg:sticky lg:top-2 lg:min-h-[30rem]">
           <CardHeader
             title={t('playground.result')}
             actions={
