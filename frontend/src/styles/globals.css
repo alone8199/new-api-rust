@@ -119,11 +119,12 @@
   }
 }
 
-/* 页面按导航方向切换：从右进（向下/向后翻）与从左进（向上/向前翻） */
+/* 页面按导航方向切换：从右进（向下/向后翻）与从左进（向上/向前翻）。
+   位移压到 12px —— 距离越大越显「跳」，配合强减速曲线时小位移反而更顺。 */
 @keyframes nac-page-from-right {
   from {
     opacity: 0;
-    transform: translate3d(18px, 0, 0);
+    transform: translate3d(12px, 0, 0);
   }
   to {
     opacity: 1;
@@ -134,7 +135,7 @@
 @keyframes nac-page-from-left {
   from {
     opacity: 0;
-    transform: translate3d(-18px, 0, 0);
+    transform: translate3d(-12px, 0, 0);
   }
   to {
     opacity: 1;
@@ -171,39 +172,40 @@
 
 /* 通用入场：淡入 + 上浮 */
 .animate-in {
-  animation: nac-fade-up 260ms var(--ease-soft) both;
+  animation: nac-fade-up 300ms var(--ease-soft) both;
 }
 
 /* 弹层入场：缩放 + 上浮，用于 Dialog / Toast / 下拉 */
 .animate-pop {
-  animation: nac-pop-in 220ms var(--ease-soft) both;
+  animation: nac-pop-in 280ms var(--ease-spring) both;
 }
 
 /* 侧栏抽屉入场 */
 .animate-slide-left {
-  animation: nac-slide-in-left 240ms var(--ease-soft) both;
+  animation: nac-slide-in-left 300ms var(--ease-slide) both;
 }
 
 /*
  * 逐项错峰：给直接子元素按序加 animation-delay。
+ * 步长刻意压到 20ms —— 太大会让列表尾部姗姗来迟，观感「卡」而不「顺」。
  * 前 12 项覆盖绝大多数列表/卡片网格；超出的项统一在末尾延时。
  */
 .stagger > * {
-  animation: nac-fade-up 340ms var(--ease-soft) both;
+  animation: nac-fade-up 300ms var(--ease-soft) both;
 }
-.stagger > *:nth-child(1) { animation-delay: 30ms; }
-.stagger > *:nth-child(2) { animation-delay: 60ms; }
-.stagger > *:nth-child(3) { animation-delay: 90ms; }
-.stagger > *:nth-child(4) { animation-delay: 120ms; }
-.stagger > *:nth-child(5) { animation-delay: 150ms; }
-.stagger > *:nth-child(6) { animation-delay: 180ms; }
-.stagger > *:nth-child(7) { animation-delay: 210ms; }
-.stagger > *:nth-child(8) { animation-delay: 240ms; }
-.stagger > *:nth-child(9) { animation-delay: 270ms; }
-.stagger > *:nth-child(10) { animation-delay: 300ms; }
-.stagger > *:nth-child(11) { animation-delay: 330ms; }
-.stagger > *:nth-child(12) { animation-delay: 360ms; }
-.stagger > *:nth-child(n + 13) { animation-delay: 390ms; }
+.stagger > *:nth-child(1) { animation-delay: 20ms; }
+.stagger > *:nth-child(2) { animation-delay: 40ms; }
+.stagger > *:nth-child(3) { animation-delay: 60ms; }
+.stagger > *:nth-child(4) { animation-delay: 80ms; }
+.stagger > *:nth-child(5) { animation-delay: 100ms; }
+.stagger > *:nth-child(6) { animation-delay: 120ms; }
+.stagger > *:nth-child(7) { animation-delay: 140ms; }
+.stagger > *:nth-child(8) { animation-delay: 160ms; }
+.stagger > *:nth-child(9) { animation-delay: 180ms; }
+.stagger > *:nth-child(10) { animation-delay: 200ms; }
+.stagger > *:nth-child(11) { animation-delay: 220ms; }
+.stagger > *:nth-child(12) { animation-delay: 240ms; }
+.stagger > *:nth-child(n + 13) { animation-delay: 260ms; }
 
 /* 骨架屏流光：替代生硬的 animate-pulse */
 .skeleton-shimmer {
@@ -219,15 +221,15 @@
 
 /* 页面容器：路由切换时的整页淡入 */
 .page-enter {
-  animation: nac-fade-in 220ms var(--ease-soft) both;
+  animation: nac-fade-in 240ms var(--ease-soft) both;
 }
 
 /* 方向感知的页面切换：dir = next / prev，由 AppShell 按导航顺序算出 */
 .page-enter-next {
-  animation: nac-page-from-right 300ms var(--ease-soft) both;
+  animation: nac-page-from-right 380ms var(--ease-slide) both;
 }
 .page-enter-prev {
-  animation: nac-page-from-left 300ms var(--ease-soft) both;
+  animation: nac-page-from-left 380ms var(--ease-slide) both;
 }
 
 /* 品牌渐变文字 / 背景 */

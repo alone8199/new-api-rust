@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import {
   Activity,
@@ -163,25 +163,38 @@ function NavLink({
     <Link
       to={item.to}
       onClick={onNavigate}
+      data-nav-item=""
+      data-nav-active={active ? 'true' : undefined}
       title={collapsed ? t(item.labelKey) : undefined}
       className={cn(
-        'group relative flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-all duration-200',
+        // 背景交给下方的滑动指示器，链接本身只负责排版与文字颜色，
+        // 这样切换菜单时背景是「滑过去」而不是在新旧两处各自闪现。
+        'group relative z-10 flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors duration-300',
         '[&>svg]:size-4 [&>svg]:shrink-0',
         collapsed && 'justify-center px-0',
-        active
-          ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
-          : 'text-foreground/80 hover:translate-x-0.5 hover:bg-muted hover:text-foreground',
+        active ? 'font-medium text-sidebar-accent-foreground' : 'text-foreground/80 hover:text-foreground',
       )}
     >
-      {/* 选中态左侧渐变指示条，随导航切换滑入 */}
-      {active && (
-        <span className="animate-in absolute -left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-brand" />
-      )}
-      <Icon className={cn('transition-transform duration-200', active && 'scale-110')} />
-      {!collapsed && <span className="truncate">{t(item.labelKey)}</span>}
+      <Icon
+        className={cn(
+          'transition-transform duration-[420ms] ease-[cubic-bezier(0.34,1.28,0.64,1)]',
+          active && 'scale-110',
+        )}
+      />
+      {/* 折叠时不让文字直接消失：淡出 + 宽度收缩，避免「字先没了、宽度再缩」的空档 */}
+      <span
+        className={cn(
+          'truncate whitespace-nowrap transition-[opacity,max-width] duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)]',
+          collapsed ? 'max-w-0 opacity-0' : 'max-w-[9rem] opacity-100',
+        )}
+      >
+        {t(item.labelKey)}
+      </span>
     </Link>
   );
 }
+
+type IndicatorRect = { top: number; height: number };
 
 function SidebarContent({
   collapsed,
@@ -192,9 +205,96 @@ function SidebarContent({
 }) {
   const { t } = useI18n();
   const { isAdmin, can } = useAuth();
+  const current = useRouterState({ select: (s) => s.location.pathname });
+  const navRef = useRef<HTMLElement | null>(null);
+
+  const [activeRect, setActiveRect] = useState<IndicatorRect | null>(null);
+  const [hoverRect, setHoverRect] = useState<IndicatorRect | null>(null);
+  // 首帧不启用过渡，否则页面一进来高亮会从顶部滑下来
+  const [animated, setAnimated] = useState(false);
+
+  /**
+   * 取元素相对导航内容区的纵向位置。
+   * 必须加上 scrollTop：导航是滚动容器，绝对定位的指示器会随内容一起滚动，
+   * 只用 getBoundingClientRect 差值在滚动后会偏移。
+   */
+  const measure = useCallback((el: HTMLElement | null): IndicatorRect | null => {
+    const nav = navRef.current;
+    if (!nav || !el) return null;
+    const navRect = nav.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    return { top: rect.top - navRect.top + nav.scrollTop, height: rect.height };
+  }, []);
+
+  const syncActive = useCallback(() => {
+    const el = navRef.current?.querySelector<HTMLElement>('[data-nav-active="true"]') ?? null;
+    setActiveRect(measure(el));
+  }, [measure]);
+
+  useLayoutEffect(() => {
+    syncActive();
+  }, [current, collapsed, syncActive]);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setAnimated(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  // 折叠、窗口缩放、字体异步加载都会改变条目高度，需要重测
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => syncActive());
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [syncActive]);
+
+  // 悬停块跟手移动：把整条导航的指针位置换算成对应条目的矩形
+  const onPointerOver = (e: React.PointerEvent<HTMLElement>) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-nav-item]');
+    const isActive = el?.dataset.navActive === 'true';
+    setHoverRect(el && !isActive ? measure(el) : null);
+  };
 
   return (
-    <nav className="flex h-full flex-col gap-1 overflow-y-auto px-2 py-2">
+    <nav
+      ref={navRef}
+      onPointerOver={onPointerOver}
+      onPointerLeave={() => setHoverRect(null)}
+      className="relative flex h-full flex-col gap-1 overflow-y-auto px-2 py-2"
+    >
+      {/* 悬停指示块：始终跟在指针下的条目后面 */}
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute left-2 right-2 z-0 rounded-md bg-muted',
+          animated &&
+            'transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
+        )}
+        style={{
+          height: hoverRect?.height ?? 0,
+          transform: `translateY(${hoverRect?.top ?? 0}px)`,
+          opacity: hoverRect ? 1 : 0,
+        }}
+      />
+
+      {/* 选中指示块：换页时从旧位置平滑滑到新位置 */}
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute left-2 right-2 z-0 rounded-md bg-sidebar-accent',
+          animated &&
+            'transition-[transform,height,opacity] duration-[460ms] ease-[cubic-bezier(0.32,0.72,0,1)]',
+        )}
+        style={{
+          height: activeRect?.height ?? 0,
+          transform: `translateY(${activeRect?.top ?? 0}px)`,
+          opacity: activeRect ? 1 : 0,
+        }}
+      >
+        <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-brand" />
+      </div>
+
       {NAV_GROUPS.map((group) => {
         const items = group.items.filter((n) => {
           if (group.id === 'admin' && !isAdmin) return false;
@@ -203,7 +303,7 @@ function SidebarContent({
         if (items.length === 0) return null;
 
         return (
-          <div key={group.id} className="flex flex-col gap-0.5 py-1">
+          <div key={group.id} className="relative z-10 flex flex-col gap-0.5 py-1">
             {!collapsed && (
               <div className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">
                 {t(group.labelKey)}
@@ -315,11 +415,12 @@ function RouteProgress() {
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-50 h-0.5 overflow-hidden">
+      {/* 用 scaleX 从左展开而不是整条平移：只走合成层，且不会在顶栏「扫」过去 */}
       <div
         className={cn(
-          'bg-brand h-full w-1/3 rounded-full transition-all duration-500 ease-out',
-          visible ? 'translate-x-0 opacity-100' : '-translate-x-full opacity-0',
-          status === 'pending' && 'animate-[nac-shimmer_1.2s_linear_infinite]',
+          'bg-brand h-full w-2/5 origin-left rounded-full',
+          'transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)]',
+          visible ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
         )}
       />
     </div>
@@ -341,7 +442,9 @@ function Topbar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => v
   });
 
   return (
-    <header className="sticky top-0 z-40 h-[var(--app-header-height)] w-full shrink-0 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+    // 顶栏不在滚动容器里（main 才是滚动区），不需要 sticky 也不需要毛玻璃。
+    // 之前的 backdrop-blur-xl 会让每次滚动都重算一次背景模糊，是卡顿的主要来源。
+    <header className="relative z-40 h-[var(--app-header-height)] w-full shrink-0 border-b border-border/60 bg-background">
       <RouteProgress />
       <div className="flex h-full items-center gap-1.5 px-2 sm:gap-2 sm:px-3">
         <Button
@@ -449,7 +552,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-0 w-full flex-1">
         <aside
           className={cn(
-            'hidden shrink-0 transition-[width] duration-200 md:block',
+            'hidden shrink-0 transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] md:block',
             collapsed ? 'w-[var(--sidebar-width-icon)]' : 'w-[var(--sidebar-width)]',
           )}
         >

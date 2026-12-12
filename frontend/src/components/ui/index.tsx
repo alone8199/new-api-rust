@@ -584,6 +584,13 @@ export function Tabs<T extends string>({
   const listRef = useRef<HTMLDivElement>(null);
   // 滑块位置由活动项实测得出，配合 CSS transition 在切换标签时平滑滑过去。
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+  // 首帧不启用过渡，避免刚挂载时滑块从最左侧滑进来
+  const [animated, setAnimated] = useState(false);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setAnimated(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   useEffect(() => {
     const list = listRef.current;
@@ -605,12 +612,16 @@ export function Tabs<T extends string>({
       role="tablist"
       className={cn('relative inline-flex h-8 items-center gap-0.5 rounded-lg bg-muted p-[3px]', className)}
     >
-      {/* 滑动指示块 */}
+      {/* 滑动指示块：用 translate3d 平移而不是改 left，避免每帧触发布局计算 */}
       {pill && (
         <span
           aria-hidden
-          className="pointer-events-none absolute top-[3px] h-6.5 rounded-md bg-background shadow-xs ring-1 ring-foreground/5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ left: pill.left, width: pill.width }}
+          className={cn(
+            'pointer-events-none absolute top-[3px] left-0 h-6.5 rounded-md bg-background shadow-xs ring-1 ring-foreground/5',
+            animated &&
+              'transition-[transform,width] duration-[380ms] ease-[cubic-bezier(0.32,0.72,0,1)]',
+          )}
+          style={{ transform: `translate3d(${pill.left}px,0,0)`, width: pill.width }}
         />
       )}
       {items.map((it) => {
