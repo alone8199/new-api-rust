@@ -38,6 +38,17 @@ const queryClient = new QueryClient({
 const container = document.getElementById('root');
 if (!container) throw new Error('#root 缺失，index.html 被改坏了');
 
+// 首屏挂载后淡出启动屏。用 requestAnimationFrame 让 React 先完成一次绘制，
+// 直接移除会让启动屏和首屏在过渡期出现白闪。
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    const boot = document.getElementById('boot');
+    if (!boot) return;
+    boot.classList.add('hide');
+    window.setTimeout(() => boot.remove(), 500);
+  });
+});
+
 createRoot(container).render(
   <StrictMode>
     <ThemeProvider>

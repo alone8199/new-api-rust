@@ -581,11 +581,38 @@ export function Tabs<T extends string>({
   items: Array<{ value: T; label: ReactNode; count?: number }>;
   className?: string;
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  // 滑块位置由活动项实测得出，配合 CSS transition 在切换标签时平滑滑过去。
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const measure = () => {
+      const active = list.querySelector<HTMLElement>('[data-active="true"]');
+      if (!active) return;
+      setPill({ left: active.offsetLeft, width: active.offsetWidth });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [value, items]);
+
   return (
     <div
+      ref={listRef}
       role="tablist"
-      className={cn('inline-flex h-8 items-center gap-0.5 rounded-lg bg-muted p-[3px]', className)}
+      className={cn('relative inline-flex h-8 items-center gap-0.5 rounded-lg bg-muted p-[3px]', className)}
     >
+      {/* 滑动指示块 */}
+      {pill && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-[3px] h-6.5 rounded-md bg-background shadow-xs ring-1 ring-foreground/5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ left: pill.left, width: pill.width }}
+        />
+      )}
       {items.map((it) => {
         const active = it.value === value;
         return (
@@ -594,12 +621,11 @@ export function Tabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            data-active={active ? 'true' : 'false'}
             onClick={() => onChange(it.value)}
             className={cn(
-              'inline-flex h-6.5 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap transition-colors',
-              active
-                ? 'bg-background text-foreground shadow-xs ring-1 ring-foreground/5'
-                : 'text-muted-foreground hover:text-foreground',
+              'relative z-10 inline-flex h-6.5 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-200',
+              active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {it.label}

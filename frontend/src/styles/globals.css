@@ -119,6 +119,29 @@
   }
 }
 
+/* 页面按导航方向切换：从右进（向下/向后翻）与从左进（向上/向前翻） */
+@keyframes nac-page-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nac-page-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes nac-shimmer {
   from {
     background-position: 200% 0;
@@ -197,6 +220,14 @@
 /* 页面容器：路由切换时的整页淡入 */
 .page-enter {
   animation: nac-fade-in 220ms var(--ease-soft) both;
+}
+
+/* 方向感知的页面切换：dir = next / prev，由 AppShell 按导航顺序算出 */
+.page-enter-next {
+  animation: nac-page-from-right 300ms var(--ease-soft) both;
+}
+.page-enter-prev {
+  animation: nac-page-from-left 300ms var(--ease-soft) both;
 }
 
 /* 品牌渐变文字 / 背景 */

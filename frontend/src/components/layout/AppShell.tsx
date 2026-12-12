@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import {
   Activity,
@@ -129,6 +129,17 @@ const NAV_GROUPS: NavGroup[] = [
 function isActive(current: string, item: NavItem): boolean {
   if (item.exact) return current === item.to;
   return current === item.to || current.startsWith(`${item.to}/`);
+}
+
+/** 把导航表拍平成一个有序路径列表，用于判断页面切换方向。 */
+const NAV_ORDER: string[] = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.to));
+
+function navOrderIndex(path: string): number {
+  const exact = NAV_ORDER.indexOf(path);
+  if (exact >= 0) return exact;
+  // 子路由（如 /admin/channels/1）归到所属条目
+  const parent = NAV_ORDER.findIndex((p) => path.startsWith(`${p}/`));
+  return parent >= 0 ? parent : NAV_ORDER.length;
 }
 
 const SIDEBAR_KEY = 'nac.sidebar';
@@ -387,6 +398,28 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
+  // 页面切换方向：在导航表里比较前后两项的序号，决定从左还是从右进场。
+  // 用 ref 记上一个路径序号，避免把方向也算成 state 触发多余渲染。
+  const prevIndexRef = useRef(navOrderIndex(pathname));
+  const [dir, setDir] = useState<'next' | 'prev' | 'none'>('none');
+  useEffect(() => {
+    const current = navOrderIndex(pathname);
+    const prev = prevIndexRef.current;
+    if (current !== prev) {
+      setDir(current > prev ? 'next' : 'prev');
+      prevIndexRef.current = current;
+    }
+  }, [pathname]);
+
+  // 浏览器标签页标题跟随当前页面，切换页面时标签名同步变 —— 这是「换标签页」的
+  // 另一半：不只内容动，浏览器 tab 上也要有反馈。
+  const { t } = useI18n();
+  useEffect(() => {
+    const item = NAV_GROUPS.flatMap((g) => g.items).find((i) => isActive(pathname, i));
+    const base = t('app.name');
+    document.title = item ? `${t(item.labelKey)} · ${base}` : base;
+  }, [pathname, t]);
+
   // 窄屏下侧栏是抽屉而不是折叠：同一个按钮要做两件事，先判断视口宽度。
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   useEffect(() => {
@@ -445,7 +478,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:m-2 md:ml-0 md:rounded-xl md:shadow-[var(--shadow-card)] md:ring-1 md:ring-foreground/5">
             <main className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
-              <div key={pathname} className="page-enter">
+              <div
+                key={pathname}
+                className={cn(
+                  'page-enter',
+                  dir === 'next' && 'page-enter-next',
+                  dir === 'prev' && 'page-enter-prev',
+                )}
+              >
                 {children}
               </div>
             </main>

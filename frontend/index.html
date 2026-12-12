@@ -5,9 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>New API</title>
-  </head>
-  <body>
-    <div id="root"></div>
+
+    <!-- 图标：SVG 优先，PNG 兜底；manifest 支持安装为应用 -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#6366f1" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0d12" />
+
     <script>
       // 首屏防闪烁：主题在 JS 加载后才知道，这里先按 localStorage / 系统偏好定一次。
       // 必须和 ThemeProvider 的判定逻辑一致，否则会出现「闪一下再切回去」。
@@ -22,6 +28,104 @@
         } catch (e) {}
       })();
     </script>
+
+    <!-- 启动屏：与 React 首屏之间不留白屏，加载完淡出 -->
+    <style>
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: #f4f5fb;
+        z-index: 9999;
+        transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 0.45s;
+      }
+      .dark #boot {
+        background: #0b0d12;
+      }
+      #boot.hide {
+        opacity: 0;
+        visibility: hidden;
+      }
+      #boot .mark {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #22c1c3, #6366f1 52%, #a855f7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 34px -10px rgba(99, 102, 241, 0.7);
+        animation: boot-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #boot .mark svg {
+        width: 34px;
+        height: 34px;
+      }
+      #boot .bar {
+        width: 120px;
+        height: 3px;
+        border-radius: 999px;
+        background: rgba(99, 102, 241, 0.16);
+        overflow: hidden;
+      }
+      #boot .bar::after {
+        content: '';
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #22c1c3, #6366f1, #a855f7);
+        animation: boot-slide 1.1s ease-in-out infinite;
+      }
+      @keyframes boot-pop {
+        from {
+          opacity: 0;
+          transform: scale(0.6) rotate(-10deg);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes boot-slide {
+        0% {
+          transform: translateX(-120%);
+        }
+        100% {
+          transform: translateX(340%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot .mark,
+        #boot .bar::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="boot" aria-hidden="true">
+      <div class="mark">
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M21 47V17M21 17L43 47M43 47V17"
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <circle cx="48" cy="16" r="4.5" fill="#ffffff" />
+        </svg>
+      </div>
+      <div class="bar"></div>
+    </div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
