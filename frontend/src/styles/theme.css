@@ -1,12 +1,14 @@
 /*
- * Aurora 设计系统 —— 自研视觉语言
+ * 设计系统：Linear 风格
  *
- * 配色：以「极光」为灵感的三段色 —— 青(teal) → 靛蓝(indigo) → 紫罗兰(violet)。
- * 中性色带极淡的冷蓝，避免纯灰的塑料感；亮/暗两套主题各自独立取值，
- * 组件只写语义类名，换肤时零改动。
+ * 参考来源：awesome-design-md / references/linear.app.md（Linear 官方站点的
+ * 真实设计令牌）。核心思路是「暗色原生 + 单一强调色」：
+ *   - 近黑但带极淡冷调的画布，层级靠亮度而非彩色区分
+ *   - 全局只有一个有彩色：靛紫 #5e6ad2 / #7170ff，只出现在 CTA、选中态、品牌标
+ *   - 描边用极低透明度的白（暗色）/ 冷灰（亮色），结构感来自线而不是块
  *
- * 混色统一用 oklab：oklch 的有彩色与 achromatic 混色在 Chromium 下会把色相
- * 算错（蓝 248° 混成品红 337°），选中态会发紫。
+ * 之所以换掉上一版「青→靛→紫」三段渐变：多彩渐变会让界面廉价且抢内容，
+ * 后台系统要长期盯着看，克制才耐看。
  */
 @custom-variant dark (&:is(.dark *));
 
@@ -57,17 +59,18 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: calc(var(--radius) * 0.55);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.2);
-  --radius-2xl: calc(var(--radius) * 1.5);
+  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-2xl: calc(var(--radius) * 1.6);
   --radius-3xl: calc(var(--radius) * 2);
   --radius-4xl: calc(var(--radius) * 2.4);
 }
 
+/* ============================== 亮色 ============================== */
 :root {
-  --radius: 0.9rem;
+  --radius: 0.625rem;
   --app-header-height: 3.25rem;
   --sidebar-width: 14rem;
   --sidebar-width-icon: 2.85rem;
@@ -76,136 +79,145 @@
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --font-body: var(--font-ui-sans);
 
-  /* 中性色：带极淡冷蓝 (250) 的近白，层次靠亮度而不是灰 */
-  --background: oklch(0.986 0.005 250);
-  --foreground: oklch(0.23 0.02 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.23 0.02 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.23 0.02 265);
+  /* 画布与文本（Linear light neutrals） */
+  --background: #f7f8f8;
+  --foreground: #0f1011;
+  --card: #ffffff;
+  --card-foreground: #0f1011;
+  --popover: #ffffff;
+  --popover-foreground: #0f1011;
 
-  /* 品牌：靛蓝偏紫 */
-  --primary: oklch(0.55 0.2 272);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.957 0.014 250);
-  --secondary-foreground: oklch(0.4 0.13 272);
-  --muted: oklch(0.965 0.01 250);
-  --muted-foreground: oklch(0.52 0.02 262);
-  --accent: oklch(0.94 0.035 262);
-  --accent-foreground: oklch(0.4 0.16 272);
+  /* 唯一的有彩色：靛紫 */
+  --primary: #5e6ad2;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f2;
+  --secondary-foreground: #3a3d45;
+  --muted: #f0f2f3;
+  --muted-foreground: #62666d;
+  --accent: #eceefb;
+  --accent-foreground: #4a55b8;
 
-  --destructive: oklch(0.58 0.23 22);
-  --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.64 0.15 158);
-  --success-foreground: oklch(0.99 0 0);
-  --warning: oklch(0.74 0.15 72);
-  --warning-foreground: oklch(0.23 0.02 265);
-  --info: oklch(0.62 0.13 224);
-  --info-foreground: oklch(0.99 0 0);
-  --neutral: oklch(0.7 0.015 262);
-  --neutral-foreground: oklch(0.23 0.02 265);
+  --destructive: #d93a3a;
+  --destructive-foreground: #ffffff;
+  --success: #1f9d55;
+  --success-foreground: #ffffff;
+  --warning: #c08a12;
+  --warning-foreground: #ffffff;
+  --info: #3b82c4;
+  --info-foreground: #ffffff;
+  --neutral: #8a8f98;
+  --neutral-foreground: #ffffff;
 
-  --border: oklch(0.915 0.012 255);
-  --input: oklch(0.915 0.012 255);
-  --ring: oklch(0.58 0.18 272);
-  --chart-1: oklch(0.62 0.19 272);
-  --chart-2: oklch(0.66 0.14 210);
-  --chart-3: oklch(0.64 0.17 315);
-  --chart-4: oklch(0.68 0.15 158);
-  --chart-5: oklch(0.74 0.15 72);
+  /* 描边：冷灰细线，不用纯黑半透明以免发脏 */
+  --border: #e3e6e9;
+  --input: #dfe3e7;
+  --ring: #7170ff;
 
-  --sidebar: oklch(0.978 0.007 255);
-  --sidebar-foreground: oklch(0.27 0.02 265);
-  --sidebar-primary: oklch(0.55 0.2 272);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.93 0.04 265);
-  --sidebar-accent-foreground: oklch(0.42 0.18 272);
-  --sidebar-border: oklch(0.912 0.012 255);
-  --sidebar-ring: oklch(0.58 0.18 272);
+  --chart-1: #5e6ad2;
+  --chart-2: #8b95e8;
+  --chart-3: #b6bcef;
+  --chart-4: #1f9d55;
+  --chart-5: #c08a12;
+
+  --sidebar: #f2f4f5;
+  --sidebar-foreground: #1b1d21;
+  --sidebar-primary: #5e6ad2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6e9f7;
+  --sidebar-accent-foreground: #3f4aab;
+  --sidebar-border: #e3e6e9;
+  --sidebar-ring: #7170ff;
 
   /* 骨架屏 / 表格 */
-  --skeleton-base: oklch(0.928 0.01 255);
-  --skeleton-highlight: oklch(0.975 0.005 255);
-  --table-row: var(--background);
-  --table-header: color-mix(in oklab, var(--foreground) 2%, var(--background));
-  --table-header-hover: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  --skeleton-base: #ebedef;
+  --skeleton-highlight: #f6f7f8;
+  --table-row: #ffffff;
+  --table-header: #f7f8f8;
+  --table-header-hover: #f0f2f3;
 
-  /* Aurora 专属：三段极光渐变、柔光阴影、缓动 */
-  --brand-gradient: linear-gradient(
-    135deg,
-    oklch(0.7 0.13 200),
-    oklch(0.55 0.2 272) 52%,
-    oklch(0.6 0.19 318)
-  );
-  --brand-glow: oklch(0.58 0.19 272);
-  --shadow-card: 0 1px 2px oklch(0.25 0.03 270 / 0.05),
-    0 12px 32px -18px oklch(0.35 0.08 280 / 0.18);
-  --shadow-pop: 0 10px 40px -8px oklch(0.3 0.08 280 / 0.28);
+  /*
+   * 品牌渐变只做「同色系微渐变」，是按钮质感而不是视觉主角：
+   * 顶部略亮、底部略深，像一枚被照亮的实体按键。
+   */
+  --brand-gradient: linear-gradient(180deg, #6a75dd 0%, #5e6ad2 55%, #5561c7 100%);
+  --brand-glow: #5e6ad2;
+
+  --shadow-card:
+    0 0 0 1px rgb(9 10 11 / 4%), 0 1px 2px rgb(9 10 11 / 5%),
+    0 10px 28px -18px rgb(9 10 11 / 18%);
+  --shadow-pop:
+    0 0 0 1px rgb(9 10 11 / 6%), 0 2px 6px rgb(9 10 11 / 6%),
+    0 16px 48px -12px rgb(9 10 11 / 22%);
+  --shadow-inset-hi: inset 0 1px 0 rgb(255 255 255 / 18%);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ============================== 暗色（主形态） ============================== */
 .dark {
   color-scheme: dark;
 
-  --background: oklch(0.172 0.014 262);
-  --foreground: oklch(0.96 0.005 262);
-  --card: oklch(0.214 0.017 262);
-  --card-foreground: oklch(0.96 0.005 262);
-  --popover: oklch(0.238 0.019 262);
-  --popover-foreground: oklch(0.96 0.005 262);
+  /* 三层表面：#08090a 画布 → #0f1011 面板 → #191a1b 卡片 */
+  --background: #08090a;
+  --foreground: #f7f8f8;
+  --card: #0f1011;
+  --card-foreground: #f7f8f8;
+  --popover: #191a1b;
+  --popover-foreground: #f7f8f8;
 
-  --primary: oklch(0.7 0.17 273);
-  --primary-foreground: oklch(0.16 0.02 262);
-  --secondary: oklch(0.28 0.02 262);
-  --secondary-foreground: oklch(0.92 0.03 273);
-  --muted: oklch(0.26 0.02 262);
-  --muted-foreground: oklch(0.72 0.02 262);
-  --accent: oklch(0.3 0.045 268);
-  --accent-foreground: oklch(0.92 0.03 273);
+  --primary: #5e6ad2;
+  --primary-foreground: #ffffff;
+  --secondary: #191a1b;
+  --secondary-foreground: #d0d6e0;
+  --muted: #161718;
+  --muted-foreground: #8a8f98;
+  --accent: #1d1e24;
+  --accent-foreground: #c7cbf7;
 
-  --destructive: oklch(0.68 0.19 22);
-  --destructive-foreground: oklch(0.16 0.02 262);
-  --success: oklch(0.72 0.15 158);
-  --success-foreground: oklch(0.16 0.02 262);
-  --warning: oklch(0.8 0.15 75);
-  --warning-foreground: oklch(0.16 0.02 262);
-  --info: oklch(0.72 0.12 220);
-  --info-foreground: oklch(0.16 0.02 262);
-  --neutral: oklch(0.76 0.015 262);
-  --neutral-foreground: oklch(0.16 0.02 262);
+  --destructive: #e5484d;
+  --destructive-foreground: #ffffff;
+  --success: #27a644;
+  --success-foreground: #ffffff;
+  --warning: #d9a54a;
+  --warning-foreground: #0f1011;
+  --info: #55b3ff;
+  --info-foreground: #0f1011;
+  --neutral: #62666d;
+  --neutral-foreground: #f7f8f8;
 
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.66 0.16 273);
-  --chart-1: oklch(0.72 0.16 273);
-  --chart-2: oklch(0.75 0.12 210);
-  --chart-3: oklch(0.73 0.14 315);
-  --chart-4: oklch(0.76 0.14 158);
-  --chart-5: oklch(0.78 0.14 75);
+  /* 暗色描边用半透明白，能在任意层叠背景上自然融合 */
+  --border: rgb(255 255 255 / 8%);
+  --input: rgb(255 255 255 / 12%);
+  --ring: #7170ff;
 
-  --sidebar: oklch(0.19 0.015 262);
-  --sidebar-foreground: oklch(0.95 0.005 262);
-  --sidebar-primary: oklch(0.7 0.17 273);
-  --sidebar-primary-foreground: oklch(0.16 0.02 262);
-  --sidebar-accent: oklch(0.29 0.045 268);
-  --sidebar-accent-foreground: oklch(0.92 0.03 273);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.66 0.16 273);
+  --chart-1: #7170ff;
+  --chart-2: #5e6ad2;
+  --chart-3: #9aa3f0;
+  --chart-4: #27a644;
+  --chart-5: #d9a54a;
 
-  --skeleton-base: oklch(0.26 0.018 262);
-  --skeleton-highlight: oklch(0.33 0.022 262);
-  --table-row: var(--background);
-  --table-header: color-mix(in oklab, var(--foreground) 6%, var(--background));
-  --table-header-hover: color-mix(in oklab, var(--foreground) 9%, var(--background));
+  --sidebar: #0f1011;
+  --sidebar-foreground: #d0d6e0;
+  --sidebar-primary: #5e6ad2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #191a1b;
+  --sidebar-accent-foreground: #f7f8f8;
+  --sidebar-border: rgb(255 255 255 / 6%);
+  --sidebar-ring: #7170ff;
 
-  --brand-gradient: linear-gradient(
-    135deg,
-    oklch(0.76 0.13 200),
-    oklch(0.68 0.17 273) 52%,
-    oklch(0.72 0.16 318)
-  );
-  --brand-glow: oklch(0.68 0.17 273);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3),
-    0 16px 40px -20px oklch(0 0 0 / 0.6);
-  --shadow-pop: 0 12px 48px -8px oklch(0 0 0 / 0.6);
+  --skeleton-base: #18191a;
+  --skeleton-highlight: #24252a;
+  --table-row: #0f1011;
+  --table-header: #131415;
+  --table-header-hover: #191a1b;
+
+  --brand-gradient: linear-gradient(180deg, #7170ff 0%, #5e6ad2 55%, #535ecb 100%);
+  --brand-glow: #5e6ad2;
+
+  --shadow-card:
+    0 0 0 1px rgb(255 255 255 / 4%), 0 1px 2px rgb(0 0 0 / 40%),
+    0 12px 32px -20px rgb(0 0 0 / 70%);
+  --shadow-pop:
+    0 0 0 1px rgb(255 255 255 / 7%), 0 2px 8px rgb(0 0 0 / 50%),
+    0 20px 56px -12px rgb(0 0 0 / 80%);
+  --shadow-inset-hi: inset 0 1px 0 rgb(255 255 255 / 10%);
 }

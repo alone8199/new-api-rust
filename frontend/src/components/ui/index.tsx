@@ -37,7 +37,7 @@ type Size = 'sm' | 'md' | 'lg' | 'icon';
 /** 与 buttonVariants 一一对应，顺序也保持一致，方便和原版比对 */
 const BUTTON_VARIANT: Record<Variant, string> = {
   primary:
-    'bg-brand text-white brand-glow hover:brightness-110 hover:shadow-[0_6px_20px_-4px_var(--brand-glow)] active:brightness-95',
+    'bg-brand text-white shadow-[var(--shadow-inset-hi)] hover:brightness-[1.07] hover:shadow-[var(--shadow-inset-hi),0_4px_16px_-6px_var(--brand-glow)] active:brightness-95',
   secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
   outline:
     'border-border bg-background hover:border-primary/40 hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50',

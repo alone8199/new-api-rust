@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
 import { useI18n, type TranslationKey } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { BrandMark } from '@/components/BrandMark';
 import { Button, Dot } from '@/components/ui';
 import type { Dashboard } from '@/lib/types';
 import { useQuery } from '@tanstack/react-query';
@@ -223,10 +224,11 @@ function Brand() {
   const { t } = useI18n();
   return (
     <Link to="/dashboard" className="group flex min-w-0 items-center gap-2 transition-opacity hover:opacity-90">
-      <div className="brand-glow flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-brand text-[11px] font-bold text-white transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-105">
-        N
-      </div>
-      <span className="text-gradient truncate text-sm font-bold tracking-tight">{t('app.name')}</span>
+      <BrandMark
+        size={22}
+        className="shrink-0 transition-transform duration-300 group-hover:scale-105"
+      />
+      <span className="truncate text-sm font-semibold tracking-tight">{t('app.name')}</span>
     </Link>
   );
 }

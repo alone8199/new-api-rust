@@ -11,8 +11,8 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#6366f1" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0d12" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f8f8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090a" />
 
     <script>
       // 首屏防闪烁：主题在 JS 加载后才知道，这里先按 localStorage / 系统偏好定一次。
@@ -39,53 +39,54 @@
         align-items: center;
         justify-content: center;
         gap: 18px;
-        background: #f4f5fb;
+        background: #f7f8f8;
         z-index: 9999;
         transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
           visibility 0.45s;
       }
       .dark #boot {
-        background: #0b0d12;
+        background: #08090a;
       }
       #boot.hide {
         opacity: 0;
         visibility: hidden;
       }
       #boot .mark {
-        width: 60px;
-        height: 60px;
-        border-radius: 16px;
-        background: linear-gradient(135deg, #22c1c3, #6366f1 52%, #a855f7);
+        width: 58px;
+        height: 58px;
+        border-radius: 13px;
+        background: linear-gradient(180deg, #7170ff, #535ecb);
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 10px 34px -10px rgba(99, 102, 241, 0.7);
-        animation: boot-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+        box-shadow: 0 0 0 1px rgba(94, 106, 210, 0.25),
+          0 12px 32px -12px rgba(94, 106, 210, 0.6);
+        animation: boot-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
       #boot .mark svg {
-        width: 34px;
-        height: 34px;
+        width: 36px;
+        height: 36px;
       }
       #boot .bar {
-        width: 120px;
-        height: 3px;
+        width: 112px;
+        height: 2px;
         border-radius: 999px;
-        background: rgba(99, 102, 241, 0.16);
+        background: rgba(94, 106, 210, 0.18);
         overflow: hidden;
       }
       #boot .bar::after {
         content: '';
         display: block;
-        width: 40%;
+        width: 42%;
         height: 100%;
         border-radius: 999px;
-        background: linear-gradient(90deg, #22c1c3, #6366f1, #a855f7);
-        animation: boot-slide 1.1s ease-in-out infinite;
+        background: linear-gradient(90deg, #828fff, #5e6ad2);
+        animation: boot-slide 1.05s ease-in-out infinite;
       }
       @keyframes boot-pop {
         from {
           opacity: 0;
-          transform: scale(0.6) rotate(-10deg);
+          transform: scale(0.72);
         }
         to {
           opacity: 1;
@@ -97,7 +98,7 @@
           transform: translateX(-120%);
         }
         100% {
-          transform: translateX(340%);
+          transform: translateX(300%);
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -111,16 +112,14 @@
   <body>
     <div id="boot" aria-hidden="true">
       <div class="mark">
-        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
           <path
-            d="M21 47V17M21 17L43 47M43 47V17"
+            d="M7.5 22 L15 9.5 M13 22 L20.5 9.5 M18.5 22 L26 9.5"
             fill="none"
             stroke="#ffffff"
-            stroke-width="7"
+            stroke-width="3.2"
             stroke-linecap="round"
-            stroke-linejoin="round"
           />
-          <circle cx="48" cy="16" r="4.5" fill="#ffffff" />
         </svg>
       </div>
       <div class="bar"></div>
